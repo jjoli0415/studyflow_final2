@@ -1,0 +1,2403 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>StudyFlow · 나만의 스터디 트래커</title>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+darkMode: 'class',
+theme: {
+extend: {
+fontFamily: {
+sans: ['"Pretendard"', '"Inter"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+}
+}
+}
+};
+</script>
+<!-- Pretendard 폰트 & Phosphor 아이콘 -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+<script src="https://unpkg.com/@phosphor-icons/web"></script>
+<style>
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+body {
+-webkit-tap-highlight-color: transparent;
+overscroll-behavior-y: none;
+}
+/* 플래시카드 3D 플립 /
+.perspective-1000 { perspective: 1000px; }
+.transform-style-3d { transform-style: preserve-3d; }
+.backface-hidden { backface-visibility: hidden; }
+.rotate-y-180 { transform: rotateY(180deg); }
+/ 도트 픽셀 아트 캔버스 선명하게 렌더링 /
+.pixel-canvas {
+image-rendering: -moz-crisp-edges;
+image-rendering: -webkit-crisp-edges;
+image-rendering: pixelated;
+image-rendering: crisp-edges;
+}
+/ 해금형 미니멀 테마 */
+html.theme-sepia body { background-color: #F4EFE6; color: #2D261E; }
+html.theme-sepia header, html.theme-sepia nav { background-color: rgba(244, 239, 230, 0.96); }
+html.theme-navy body { background-color: #0B1120; color: #E2E8F0; }
+html.theme-navy header, html.theme-navy nav { background-color: rgba(11, 17, 32, 0.96); }
+</style>
+</head>
+<body class="bg-[#F7F8FA] dark:bg-[#111318] text-zinc-900 dark:text-zinc-100 font-sans antialiased selection:bg-zinc-900 selection:text-white">
+<div id="app" class="max-w-md mx-auto min-h-screen flex flex-col pb-20 relative">
+
+<!-- 상단 고정 헤더 -->
+<header class="sticky top-0 z-30 bg-[#F7F8FA]/95 dark:bg-[#111318]/95 backdrop-blur-md border-b border-zinc-200/80 dark:border-zinc-800/80 px-3.5 pt-2.5 pb-2">
+<div class="flex items-center justify-between gap-2">
+<div class="min-w-0">
+<div class="flex items-center gap-1.5">
+<h1 class="text-[15px] font-extrabold tracking-tight text-zinc-900 dark:text-white">StudyFlow</h1>
+<span id="header-phase-label" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-zinc-200/80 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 truncate"></span>
+</div>
+</div>
+<div class="flex items-center gap-1.5 shrink-0">
+<!-- 보유 코인 배지 -->
+<button onclick="switchTab('room')" id="coin-badge" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-100/90 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[11px] font-bold active:scale-95 transition" title="보유 코인">
+<i class="ph-fill ph-coin text-amber-500 text-xs"></i><span id="coin-count">0</span>
+</button>
+<!-- 연속 달성 스트릭 -->
+<div id="streak-badge" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-zinc-200/70 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 text-[11px] font-bold">
+<i class="ph-fill ph-fire text-amber-500 text-xs"></i><span id="streak-count">0</span><span>일</span>
+</div>
+<!-- 다크/라이트 모드 전환 -->
+<button id="theme-toggle-btn" onclick="toggleLightDarkTheme()" class="w-7 h-7 rounded-lg bg-zinc-200/70 dark:bg-zinc-800 flex items-center justify-center text-zinc-600 dark:text-zinc-300 active:scale-95 transition" aria-label="테마 전환">
+<i id="theme-icon" class="ph-bold ph-moon text-sm"></i>
+</button>
+</div>
+</div>
+
+<!-- 커스텀 D-Day 바 -->
+<div class="mt-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+<div id="dday-bar" class="flex items-center gap-1.5"></div>
+<button onclick="openDDayModal()" class="shrink-0 px-2 py-0.5 rounded-md border border-dashed border-zinc-300 dark:border-zinc-700 text-[10px] font-bold text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 transition">
++ D-Day
+</button>
+</div>
+</header>
+
+<!-- 메인 콘텐츠 영역 -->
+<main id="main-content" class="flex-1 px-3.5 pt-3 space-y-3"></main>
+
+<!-- 하단 고정 네비게이션 바 -->
+<nav class="fixed bottom-0 left-0 right-0 z-30 bg-white/95 dark:bg-[#16181D]/95 backdrop-blur-md border-t border-zinc-200/80 dark:border-zinc-800">
+<div class="max-w-md mx-auto grid grid-cols-4 h-14 px-1">
+<button data-tab="plan" onclick="switchTab('plan')" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-zinc-900 dark:text-white font-bold transition">
+<i class="ph-fill ph-calendar-blank text-xl"></i>
+<span class="text-[10px]">계획</span>
+</button>
+<button data-tab="room" onclick="switchTab('room')" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-zinc-400 dark:text-zinc-500 font-medium transition">
+<i class="ph ph-cat text-xl"></i>
+<span class="text-[10px]">스터디룸</span>
+</button>
+<button data-tab="quiz" onclick="switchTab('quiz')" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-zinc-400 dark:text-zinc-500 font-medium transition">
+<i class="ph ph-cards text-xl"></i>
+<span class="text-[10px]">퀴즈</span>
+</button>
+<button data-tab="stats" onclick="switchTab('stats')" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-zinc-400 dark:text-zinc-500 font-medium transition">
+<i class="ph ph-chart-bar text-xl"></i>
+<span class="text-[10px]">통계·설정</span>
+</button>
+</div>
+</nav>
+</div>
+
+<!-- 공통 모달 컨테이너 -->
+<div id="modal-root" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-[2px] p-4" onclick="if(event.target===this) closeModal()">
+<div id="modal-box" class="w-full max-w-sm bg-white dark:bg-[#1B1D23] rounded-2xl p-4 shadow-xl border border-zinc-200/80 dark:border-zinc-800 max-h-[85vh] overflow-y-auto"></div>
+</div>
+
+<!-- 토스트 알림 -->
+<div id="toast" class="fixed bottom-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-bold px-3.5 py-2 rounded-xl shadow-lg whitespace-nowrap max-w-[90vw] truncate"></div>
+
+<script>
+/* =========================================================================
+1. 기본 상태 및 로컬 저장소 관리
+========================================================================= */
+const STORAGE_KEY = 'studyflow_v3_gacha';
+
+const DEFAULT_STATE = {
+theme: 'light',
+unlockedThemes: ['light', 'dark'],
+coins: 15, // 초기 환영 코인 (가챠 1회 체험 가능)
+rewardedTasks: {},
+rewardedDays: {},
+rewardedWeeks: {},
+rewardedMonths: {},
+streakShields: 0,
+shieldedDates: {},
+activeCatId: 'cheese',
+catDex: {
+cheese: { name: '모찌', exp: 0, count: 1 }
+},
+roomItems: { desk: true },
+roomActive: { desk: true },
+ddays: [
+{ id: 'd1', title: '기말고사', date: '2026-12-10' },
+{ id: 'd2', title: '고2 3월 모고', date: '2027-03-25' },
+{ id: 'd3', title: '1학기 중간', date: '2027-04-20' }
+ ],
+completions: {},
+pushupSets: {},
+customTasks: {},
+deletedDefaultTasks: {},
+editedDefaultTasks: {},
+routineOverrides: {},
+deferredTasks: {},
+memos: {},
+quizzes: [
+{ id: 'q1', subject: '사회·문화', q: '기능론과 갈등론이 사회 불평등을 바라보는 핵심 차이는?', a: '기능론: 능력·업적에 따른 불가피하고 효율적인 현상\n갈등론: 기득권층의 이익 보호를 위한 구조적·불공정한 산물', status: 'review' },
+{ id: 'q2', subject: '생명과학', q: '항상성 조절 시 교감 신경과 부교감 신경의 신경절 이전 뉴런 길이 비교?', a: '교감: 절전 짧고 절후 김\n부교감: 절전 길고 절후 짧음', status: 'review' }
+ ]
+};
+
+function loadState() {
+try {
+const raw = localStorage.getItem(STORAGE_KEY);
+if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+const parsed = JSON.parse(raw);
+return {
+...JSON.parse(JSON.stringify(DEFAULT_STATE)),
+...parsed,
+catDex: parsed.catDex && Object.keys(parsed.catDex).length > 0 ? parsed.catDex : JSON.parse(JSON.stringify(DEFAULT_STATE.catDex)),
+roomItems: { desk: true, ...(parsed.roomItems || {}) },
+roomActive: { desk: true, ...(parsed.roomActive || {}) }
+};
+} catch (e) {
+return JSON.parse(JSON.stringify(DEFAULT_STATE));
+}
+}
+
+let state = loadState();
+
+function saveState() {
+try {
+localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+} catch (e) {
+// iFrame/Private 모드 예외 무시
+}
+}
+
+/* =========================================================================
+2. 상수: 과목 컬러, 시기(Phase), 고양이 10종, 스터디룸 아이템
+========================================================================= */
+const DAY_NAMES = ['일', '월', '화', '수', '목', '금', '토'];
+
+const SUBJECT_STYLES = {
+'국어': { badge: 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300', bar: 'bg-rose-500', chip: 'bg-rose-50/90 border-rose-200/80 text-rose-800 dark:bg-rose-950/40 dark:border-rose-900/60 dark:text-rose-200' },
+'영어': { badge: 'bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300', bar: 'bg-sky-500', chip: 'bg-sky-50/90 border-sky-200/80 text-sky-800 dark:bg-sky-950/40 dark:border-sky-900/60 dark:text-sky-200' },
+'수학': { badge: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300', bar: 'bg-indigo-500', chip: 'bg-indigo-50/90 border-indigo-200/80 text-indigo-800 dark:bg-indigo-950/40 dark:border-indigo-900/60 dark:text-indigo-200' },
+'물리·화학': { badge: 'bg-violet-50 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300', bar: 'bg-violet-500', chip: 'bg-violet-50/90 border-violet-200/80 text-violet-800 dark:bg-violet-950/40 dark:border-violet-900/60 dark:text-violet-200' },
+'생명과학': { badge: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300', bar: 'bg-emerald-500', chip: 'bg-emerald-50/90 border-emerald-200/80 text-emerald-800 dark:bg-emerald-950/40 dark:border-emerald-900/60 dark:text-emerald-200' },
+'사회·문화': { badge: 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300', bar: 'bg-amber-500', chip: 'bg-amber-50/90 border-amber-200/80 text-amber-800 dark:bg-amber-950/40 dark:border-amber-900/60 dark:text-amber-200' },
+'운동': { badge: 'bg-teal-50 text-teal-700 dark:bg-teal-950/50 dark:text-teal-300', bar: 'bg-teal-500', chip: 'bg-teal-50/90 border-teal-200/80 text-teal-800 dark:bg-teal-950/40 dark:border-teal-900/60 dark:text-teal-200' },
+'기타': { badge: 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300', bar: 'bg-zinc-500', chip: 'bg-zinc-100/90 border-zinc-200 text-zinc-700 dark:bg-zinc-800/80 dark:border-zinc-700 dark:text-zinc-200' }
+};
+
+const PHASES = [
+{ id: 'prep', name: '기말고사 대비기', short: '기말', range: '~ 12/10', start: '2026-01-01', end: '2026-12-10', color: 'bg-zinc-500', mission: '기말고사 마무리 및 시험 범위 오답 최종 점검' },
+{ id: 'rest', name: '휴식 및 세팅기', short: '휴식', range: '12/11 ~ 12/14', start: '2026-12-11', end: '2026-12-14', color: 'bg-teal-500', mission: '기말 피로 완전 회복 / 대성마이맥 국어·생명 강사 확정 및 교재 주문' },
+{ id: 'phase1', name: 'Phase 1 · 12월 워밍업', short: '12월', range: '12/15 ~ 12/31', start: '2026-12-15', end: '2026-12-31', color: 'bg-sky-500', mission: '완자 물리·화학 1학기 중간 범위 1회독 / 국어·생명 인강 & 영어 듣기 시동' },
+{ id: 'phase2', name: 'Phase 2 · 겨울방학 본 시즌', short: '겨울방학', range: '1/1 ~ 2/28', start: '2027-01-01', end: '2027-02-28', color: 'bg-indigo-500', mission: '학원 풀가동(대수 심화 70%+, 물·화 현강) / 국어·생명 인강 완강 & 영어 듣기 0감점' },
+{ id: 'phase3', name: 'Phase 3 · 개학 ~ 1학기 중간', short: '개학~중간', range: '3/1 ~ 4월 중순', start: '2027-03-01', end: '2027-12-31', color: 'bg-rose-500', mission: '3월 초 3모 수학 리마인드(기출 3~4회) / 대수·물·화·생 심화 + 사문·생명 매일 밤 인출' }
+ ];
+
+const PHASE_SHORT_NAMES = {
+prep: '기말',
+rest: '휴식',
+phase1: '12월',
+phase2: '겨울방학',
+phase3: '개학~중간'
+};
+
+// 도트 고양이 10종 (일반 60%, 희귀 30%, 전설 10%)
+const CAT_SPECIES = [
+{ id: 'cheese', title: '치즈 태비', rarity: 'common', body: '#F4A261', belly: '#FDEBD0', ear: '#E76F51', stripe: '#D97736', eye: '#1F2937', desc: '따뜻하고 성실한 기본 냥이' },
+{ id: 'tuxedo', title: '턱시도 냥이', rarity: 'common', body: '#27272A', belly: '#F4F4F5', ear: '#52525B', stripe: '#18181B', eye: '#FBBF24', desc: '단정하게 턱시도를 입은 신사 냥이' },
+{ id: 'cream', title: '크림 냥이', rarity: 'common', body: '#F3E5AB', belly: '#FFFDF5', ear: '#E2C799', stripe: '#D4B483', eye: '#374151', desc: '포근한 우유빛 크림 냥이' },
+{ id: 'gray', title: '고등어 태비', rarity: 'common', body: '#94A3B8', belly: '#E2E8F0', ear: '#64748B', stripe: '#475569', eye: '#10B981', desc: '차분하게 집중을 돕는 냥이' },
+{ id: 'calico', title: '삼색이', rarity: 'rare', body: '#FAFAFA', belly: '#FFFFFF', ear: '#F97316', stripe: '#27272A', eye: '#D97706', desc: '행운을 불러다 주는 삼색 냥이' },
+{ id: 'siamese', title: '샴 냥이', rarity: 'rare', body: '#EDE0D4', belly: '#FFF8F0', ear: '#5C4033', stripe: '#6F4E37', eye: '#38BDF8', desc: '푸른 눈빛이 매력적인 도도한 냥이' },
+{ id: 'russian', title: '러시안 블루', rarity: 'rare', body: '#64748B', belly: '#94A3B8', ear: '#475569', stripe: '#334155', eye: '#34D399', desc: '조용히 옆을 지키는 에메랄드 눈 냥이' },
+{ id: 'sakura', title: '벚꽃 냥이', rarity: 'rare', body: '#FBCFE8', belly: '#FFF1F2', ear: '#F472B6', stripe: '#EC4899', eye: '#9D174D', desc: '봄 중간고사 합격을 기원하는 냥이' },
+{ id: 'galaxy', title: '밤하늘 냥이', rarity: 'legend', body: '#312E81', belly: '#6366F1', ear: '#818CF8', stripe: '#FDE047', eye: '#FDE047', aura: '#818CF8', desc: '별빛 오라를 두른 전설의 야간자습 냥이' },
+{ id: 'golden', title: '황금 1등급 냥이', rarity: 'legend', body: '#F59E0B', belly: '#FEF3C7', ear: '#D97706', stripe: '#FFFBEB', eye: '#B45309', aura: '#FBBF24', desc: '전 과목 1등급 기운을 품은 전설의 황금 냥이' }
+ ];
+
+const RARITY_META = {
+common: { label: '일반', badge: 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300', prob: 60 },
+rare: { label: '희귀', badge: 'bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300', prob: 30 },
+legend: { label: '전설', badge: 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300', prob: 10 }
+};
+
+const ROOM_SHOP_ITEMS = [
+{ id: 'window', name: '낮·밤 창문', price: 15, desc: '시간대에 따라 햇살과 별·달이 떠요' },
+{ id: 'plant', name: '미니 화분', price: 12, desc: '책상 위 초록빛 작은 화분' },
+{ id: 'lamp', name: '스탠드 조명', price: 18, desc: '밤에도 아늑하게 책상을 비춰요' },
+{ id: 'bookshelf', name: '원목 책장', price: 25, desc: '참고서와 문제집이 빼곡한 책장' },
+{ id: 'mug', name: '따뜻한 머그컵', price: 10, desc: '모락모락 김이 나는 코코아 한 잔' },
+{ id: 'cushion', name: '냥이 방석', price: 20, desc: '고양이가 편안히 쉬는 폭신한 방석' }
+ ];
+
+const CAT_QUOTES = [
+'오늘도 한 칸씩 채워가고 있냥!',
+'수학은 답지 보기 전 15분 고민이다냥.',
+'화·목 텐투텐 끝낸 날엔 푹 자라냥!',
+'사문·생명은 백지 인출이 최고다냥.',
+'팔굽혀펴기 천천히 5개×3세트 잊지 마냥!',
+'잘하고 있어. 1등급 가보자냥!'
+ ];
+
+/* =========================================================================
+3. 런타임 UI 상태 변수
+========================================================================= */
+let activeTab = 'plan'; // 'plan' | 'room' | 'quiz' | 'stats'
+let planView = 'day'; // 'day' | 'week' | 'month' | 'phase' | 'routine'
+let roomSubTab = 'cat'; // 'cat' | 'gacha' | 'shop' | 'util'
+let selectedDate = getLocalDateStr(new Date());
+let calendarMonth = selectedDate.slice(0, 7);
+let routinePhaseId = null;
+let routineGroupMode = 'subject'; // 'subject' | 'day'
+let routineSubjectFilter = 'all';
+let routineSelectedDow = 1;
+let memoSearch = '';
+let memoMonthFilter = 'all';
+let quizFilter = 'all';
+let quizTestMode = false;
+let quizDeck = [];
+let quizIdx = 0;
+let quizFlipped = false;
+
+// 도트 캔버스 애니메이션 & 타이머 상태
+let roomAnimFrame = null;
+let roomTick = 0;
+let catHeartTimer = 0;
+let catSpeech = '';
+let activeTimer = { interval: null, remaining: 0, total: 0, title: '', running: false };
+
+/* =========================================================================
+4. 날짜 및 유틸리티 함수
+========================================================================= */
+function getLocalDateStr(d) {
+const y = d.getFullYear();
+const m = String(d.getMonth() + 1).padStart(2, '0');
+const day = String(d.getDate()).padStart(2, '0');
+return ${y}-${m}-${day}`;
+}
+
+function parseLocalDate(str) {
+const [y, m, d] = str.split('-').map(Number);
+return new Date(y, m - 1, d);
+}
+
+function addDays(str, delta) {
+const d = parseLocalDate(str);
+d.setDate(d.getDate() + delta);
+return getLocalDateStr(d);
+}
+
+function getMondayOfWeek(str) {
+const d = parseLocalDate(str);
+const dow = d.getDay();
+const diff = dow === 0 ? -6 : 1 - dow;
+d.setDate(d.getDate() + diff);
+return getLocalDateStr(d);
+}
+
+function timeToMinutes(t) {
+if (!t || !t.includes(':')) return 0;
+const [h, m] = t.split(':').map(Number);
+return h * 60 + m;
+}
+
+function escapeHtml(str) {
+return String(str || '')
+.replace(/&/g, '&')
+.replace(/</g, '<')
+.replace(/>/g, '>')
+.replace(/"/g, '"')
+.replace(/'/g, ''');
+}
+
+function getPhaseForDate(dateStr) {
+for (const p of PHASES) {
+if (dateStr >= p.start && dateStr <= p.end) return p;
+}
+return PHASES[PHASES.length - 1];
+}
+
+let toastTimer = null;
+function showToast(msg) {
+const el = document.getElementById('toast');
+if (!el) return;
+el.textContent = msg;
+el.classList.remove('opacity-0');
+clearTimeout(toastTimer);
+toastTimer = setTimeout(() => el.classList.add('opacity-0'), 2200);
+}
+
+function openModal(html) {
+const root = document.getElementById('modal-root');
+const box = document.getElementById('modal-box');
+if (!root || !box) return;
+box.innerHTML = html;
+root.classList.remove('hidden');
+root.classList.add('flex');
+}
+
+function closeModal() {
+stopActiveTimer();
+const root = document.getElementById('modal-root');
+if (!root) return;
+root.classList.add('hidden');
+root.classList.remove('flex');
+}
+
+/* =========================================================================
+5. 기본 시간표 템플릿 & 반복 업무 관리
+========================================================================= */
+function getDefaultTasksTemplate(phaseId, dow) {
+if (state.routineOverrides && state.routineOverrides[phaseId] && Array.isArray(state.routineOverrides[phaseId][dow])) {
+return state.routineOverrides[phaseId][dow].map(t => ({ ...t }));
+}
+return getBuiltInTasksTemplate(phaseId, dow);
+}
+
+function ensureRoutinePhaseOverride(phaseId) {
+if (!state.routineOverrides) state.routineOverrides = {};
+if (!state.routineOverrides[phaseId]) state.routineOverrides[phaseId] = {};
+for (let d = 0; d < 7; d++) {
+if (!Array.isArray(state.routineOverrides[phaseId][d])) {
+state.routineOverrides[phaseId][d] = getBuiltInTasksTemplate(phaseId, d).map(t => ({ ...t }));
+}
+}
+}
+
+function getBuiltInTasksTemplate(phaseId, dow) {
+// dow: 0=일, 1=월, 2=화, 3=수, 4=목, 5=금, 6=토
+if (phaseId === 'prep') {
+if (dow === 6) {
+return [
+{ key: 'p_sat_math', title: '수학 학원 (기말 최종 점검)', short: '수학학원', subject: '수학', startTime: '10:00', endTime: '14:00', isAcademy: true },
+{ key: 'p_sat_study', title: '스터디카페 · 기말 과목 최종 정리', short: '스카정리', subject: '기타', startTime: '14:30', endTime: '18:30' },
+{ key: 'p_sat_kor', title: '국어 정규 학원', short: '국어학원', subject: '국어', startTime: '19:00', endTime: '22:00', isAcademy: true }
+ ];
+}
+if (dow === 0) {
+return [
+{ key: 'p_sun_1', title: '기말 취약 과목 오답·암기 총정리', short: '기말총정리', subject: '기타', startTime: '10:00', endTime: '14:00' },
+{ key: 'p_sun_2', title: '영어·수학 기출 실전 점검', short: '영수점검', subject: '수학', startTime: '15:00', endTime: '18:00' },
+{ key: 'p_sun_ex', title: '가벼운 스트레칭 & 일찍 취침', short: '스트레칭', subject: '운동', startTime: '22:30', endTime: '23:00' }
+ ];
+}
+return [
+{ key: 'p_wd_1', title: '학교 수업 집중 & 시험 범위 필기 체크', short: '수업집중', subject: '기타', startTime: '09:00', endTime: '16:00' },
+{ key: 'p_wd_2', title: '기말고사 주요 과목 문제풀이·오답', short: '기말오답', subject: '수학', startTime: '17:00', endTime: '20:00' },
+{ key: 'p_wd_3', title: '암기 과목 핵심 개념 백지 인출', short: '암기인출', subject: '사회·문화', startTime: '21:00', endTime: '22:00', timerMin: 40 },
+{ key: 'p_wd_ex', title: '팔굽혀펴기 천천히 5개×3세트', short: '팔굽혀펴기', subject: '운동', startTime: '22:30', endTime: '22:50', isPushup: true }
+ ];
+}
+
+if (phaseId === 'rest') {
+return [
+{ key: 'r_1', title: '기말고사 피로 완전 회복 & 수면 보충', short: '휴식회복', subject: '기타', startTime: '10:00', endTime: '14:00' },
+{ key: 'r_2', title: '대성마이맥 국어·생명 강사 확정 및 교재 주문', short: '교재세팅', subject: '국어', startTime: '15:00', endTime: '17:00' },
+{ key: 'r_3', title: '가벼운 산책 또는 팔굽혀펴기 5개×3세트', short: '가벼운운동', subject: '운동', startTime: '21:00', endTime: '21:30', isPushup: true }
+ ];
+}
+
+if (phaseId === 'phase1') {
+switch (dow) {
+case 1: return [
+{ key: 'p1_m1', title: '완자 물리 개념·기본 문제 (학교 자투리)', short: '완자물리', subject: '물리·화학', startTime: '10:00', endTime: '14:00' },
+{ key: 'p1_m2', title: '국어 인강 1강 + 기출 2지문 적용', short: '국어인강', subject: '국어', startTime: '16:00', endTime: '17:30', isLecture: true },
+{ key: 'p1_m3', title: '영어 듣기 1회분(30분) + 영숙제', short: '영어듣기', subject: '영어', startTime: '17:30', endTime: '18:30', timerMin: 30 },
+{ key: 'p1_m4', title: '영어 학원', short: '영어학원', subject: '영어', startTime: '19:00', endTime: '22:00', isAcademy: true },
+{ key: 'p1_m5', title: '팔굽혀펴기 천천히 5개×3세트', short: '팔굽혀펴기', subject: '운동', startTime: '22:30', endTime: '22:50', isPushup: true }
+ ];
+case 2: return [
+{ key: 'p1_tu1', title: '완자 화학 개념·기본 문제 (학교 자투리)', short: '완자화학', subject: '물리·화학', startTime: '10:00', endTime: '14:00' },
+{ key: 'p1_tu2', title: '수학(대수) 복습 및 숙제 (15분 고민 원칙)', short: '대수복습', subject: '수학', startTime: '16:30', endTime: '18:30' },
+{ key: 'p1_tu3', title: '수학 학원 / 집중 자습', short: '수학학원', subject: '수학', startTime: '19:00', endTime: '22:00', isAcademy: true },
+{ key: 'p1_tu4', title: '스트레칭 및 취침 준비', short: '스트레칭', subject: '운동', startTime: '22:30', endTime: '22:50' }
+ ];
+case 3: return [
+{ key: 'p1_w1', title: '완자 물리 개념·기본 문제 (학교 자투리)', short: '완자물리', subject: '물리·화학', startTime: '10:00', endTime: '14:00' },
+{ key: 'p1_w2', title: '국어 인강 1강 + 기출 2지문 적용', short: '국어인강', subject: '국어', startTime: '16:00', endTime: '17:30', isLecture: true },
+{ key: 'p1_w3', title: '생명과학 주중 복습(30분) + 영숙제', short: '생명복습', subject: '생명과학', startTime: '17:30', endTime: '18:30', timerMin: 30 },
+{ key: 'p1_w4', title: '영어 학원', short: '영어학원', subject: '영어', startTime: '19:00', endTime: '22:00', isAcademy: true },
+{ key: 'p1_w5', title: '팔굽혀펴기 천천히 5개×3세트', short: '팔굽혀펴기', subject: '운동', startTime: '22:30', endTime: '22:50', isPushup: true }
+ ];
+case 4: return [
+{ key: 'p1_th1', title: '완자 화학 개념·기본 문제 (학교 자투리)', short: '완자화학', subject: '물리·화학', startTime: '10:00', endTime: '14:00' },
+{ key: 'p1_th2', title: '수학(대수) 복습 및 숙제 (15분 고민 원칙)', short: '대수복습', subject: '수학', startTime: '16:30', endTime: '18:30' },
+{ key: 'p1_th3', title: '수학 학원 / 집중 자습', short: '수학학원', subject: '수학', startTime: '19:00', endTime: '22:00', isAcademy: true },
+{ key: 'p1_th4', title: '스트레칭 및 취침 준비', short: '스트레칭', subject: '운동', startTime: '22:30', endTime: '22:50' }
+ ];
+case 5: return [
+{ key: 'p1_f1', title: '완자 물리·화학 주간 정리', short: '완자정리', subject: '물리·화학', startTime: '10:00', endTime: '14:00' },
+{ key: 'p1_f2', title: '국어 인강 1강 + 기출 적용', short: '국어인강', subject: '국어', startTime: '15:30', endTime: '17:00', isLecture: true },
+{ key: 'p1_f3', title: '생명과학 인강 2~3강 + 개념 정리', short: '생명인강', subject: '생명과학', startTime: '17:00', endTime: '19:00', isLecture: true },
+{ key: 'p1_f4', title: '영어 듣기 1회분(30분) + 주간 밀린 숙제 청산', short: '듣기·버퍼', subject: '영어', startTime: '19:30', endTime: '21:30', timerMin: 30 },
+{ key: 'p1_f5', title: '팔굽혀펴기 천천히 5개×3세트', short: '팔굽혀펴기', subject: '운동', startTime: '22:00', endTime: '22:20', isPushup: true }
+ ];
+case 6: return [
+{ key: 'p1_sa1', title: '수학 학원 (10:00~14:00)', short: '수학학원', subject: '수학', startTime: '10:00', endTime: '14:00', isAcademy: true },
+{ key: 'p1_sa2', title: '스터디카페 · 당일 수학 복습(2h) + 국어 숙제(2h)', short: '스카복습', subject: '수학', startTime: '14:30', endTime: '18:30' },
+{ key: 'p1_sa3', title: '국어 정규 학원 (19:00~22:00)', short: '국어학원', subject: '국어', startTime: '19:00', endTime: '22:00', isAcademy: true }
+ ];
+default: return [
+{ key: 'p1_su1', title: '주간 완자 미진 분량 보완 + 대수 오답 정리', short: '완자·오답', subject: '물리·화학', startTime: '10:00', endTime: '13:00' },
+{ key: 'p1_su2', title: '오후·저녁 완전 휴식 및 컨디션 회복', short: '완전휴식', subject: '기타', startTime: '14:00', endTime: '20:00' },
+{ key: 'p1_su3', title: '가벼운 조깅(20분) 또는 팔굽혀펴기', short: '조깅·운동', subject: '운동', startTime: '21:00', endTime: '21:30', isPushup: true }
+ ];
+}
+}
+
+if (phaseId === 'phase2') {
+switch (dow) {
+case 1: return [
+{ key: 'p2_m1', title: '국어 인강 1강 + 기출 적용', short: '국어인강', subject: '국어', startTime: '09:00', endTime: '11:00', isLecture: true },
+{ key: 'p2_m2', title: '영어 듣기 1회분(30분)', short: '영어듣기', subject: '영어', startTime: '11:00', endTime: '12:00', timerMin: 30 },
+{ key: 'p2_m3', title: '물·화 현강 숙제 복습 + 영숙제 마무리', short: '물화·영숙제', subject: '물리·화학', startTime: '13:30', endTime: '17:30' },
+{ key: 'p2_m4', title: '영어 학원 (19:00~22:00)', short: '영어학원', subject: '영어', startTime: '19:00', endTime: '22:00', isAcademy: true },
+{ key: 'p2_m5', title: '팔굽혀펴기 천천히 5개×3세트', short: '팔굽혀펴기', subject: '운동', startTime: '22:30', endTime: '22:50', isPushup: true }
+ ];
+case 2: return [
+{ key: 'p2_tu1', title: '수학 텐투텐 (대수 심화 70% / 미·기·확 30%)', short: '수학텐투텐', subject: '수학', startTime: '10:00', endTime: '22:00', isAcademy: true },
+{ key: 'p2_tu2', title: '추가 공부 금지 · 귀가 즉시 취침', short: '즉시취침', subject: '기타', startTime: '22:30', endTime: '23:00' }
+ ];
+case 3: return [
+{ key: 'p2_w1', title: '국어 인강 1강 + 기출 적용', short: '국어인강', subject: '국어', startTime: '09:00', endTime: '11:00', isLecture: true },
+{ key: 'p2_w2', title: '생명과학 주중 복습(30분)', short: '생명복습', subject: '생명과학', startTime: '11:00', endTime: '12:00', timerMin: 30 },
+{ key: 'p2_w3', title: '수학 밀린 오답·숙제 + 영숙제 마무리', short: '수오답·영', subject: '수학', startTime: '13:30', endTime: '17:30' },
+{ key: 'p2_w4', title: '영어 학원 (19:00~22:00)', short: '영어학원', subject: '영어', startTime: '19:00', endTime: '22:00', isAcademy: true },
+{ key: 'p2_w5', title: '팔굽혀펴기 천천히 5개×3세트', short: '팔굽혀펴기', subject: '운동', startTime: '22:30', endTime: '22:50', isPushup: true }
+ ];
+case 4: return [
+{ key: 'p2_th1', title: '수학 텐투텐 (대수 심화 70% / 미·기·확 30%)', short: '수학텐투텐', subject: '수학', startTime: '10:00', endTime: '22:00', isAcademy: true },
+{ key: 'p2_th2', title: '추가 공부 금지 · 귀가 즉시 취침', short: '즉시취침', subject: '기타', startTime: '22:30', endTime: '23:00' }
+ ];
+case 5: return [
+{ key: 'p2_f1', title: '국어 인강 1강 + 기출 적용', short: '국어인강', subject: '국어', startTime: '09:00', endTime: '11:00', isLecture: true },
+{ key: 'p2_f2', title: '영어 듣기 1회분(30분)', short: '영어듣기', subject: '영어', startTime: '11:00', endTime: '12:00', timerMin: 30 },
+{ key: 'p2_f3', title: '생명과학 인강 2~3강 + 개념·문제 정리', short: '생명인강', subject: '생명과학', startTime: '13:30', endTime: '17:30', isLecture: true },
+{ key: 'p2_f4', title: '주간 버퍼 타임 · 밀린 수학·과학 숙제 청산', short: '주간버퍼', subject: '기타', startTime: '19:00', endTime: '21:30' },
+{ key: 'p2_f5', title: '팔굽혀펴기 천천히 5개×3세트', short: '팔굽혀펴기', subject: '운동', startTime: '22:00', endTime: '22:20', isPushup: true }
+ ];
+case 6: return [
+{ key: 'p2_sa1', title: '수학 학원 (10:00~14:00)', short: '수학학원', subject: '수학', startTime: '10:00', endTime: '14:00', isAcademy: true },
+{ key: 'p2_sa2', title: '스터디카페 · 토요 수학 복습(2h) + 국어 숙제(2h)', short: '스카복습', subject: '수학', startTime: '14:30', endTime: '18:30' },
+{ key: 'p2_sa3', title: '국어 정규 학원 (19:00~22:00)', short: '국어학원', subject: '국어', startTime: '19:00', endTime: '22:00', isAcademy: true }
+ ];
+default: return [
+{ key: 'p2_su1', title: '과학 학원 · 물·화 (중간 2h 직전 복습+휴식)', short: '과학학원', subject: '물리·화학', startTime: '10:00', endTime: '18:00', isAcademy: true },
+{ key: 'p2_su2', title: '완전 휴식 및 수면 보충 + 가벼운 스트레칭', short: '휴식·수면', subject: '운동', startTime: '19:30', endTime: '21:30' }
+ ];
+}
+}
+
+// Phase 3: 개학 ~ 1학기 중간고사
+switch (dow) {
+case 1: return [
+{ key: 'p3_m1', title: '사문·생명 학교 수업 당일 10분 형광펜 정리', short: '당일10분', subject: '사회·문화', startTime: '12:30', endTime: '15:30' },
+{ key: 'p3_m2', title: '영어 학원 + 영어 내신 지문 분석', short: '영어학원', subject: '영어', startTime: '19:00', endTime: '22:00', isAcademy: true },
+{ key: 'p3_m3', title: '사회·문화 백지 인출 / 선지 OX (40분)', short: '사문인출', subject: '사회·문화', startTime: '22:30', endTime: '23:20', timerMin: 40 }
+ ];
+case 2: return [
+{ key: 'p3_tu1', title: '학교 수업 집중 & 선생님 강조 필기 체크', short: '수업집중', subject: '기타', startTime: '09:00', endTime: '16:00' },
+{ key: 'p3_tu2', title: '수학 학원 / 자습 (대수 부교재·프린트 변형)', short: '수학학원', subject: '수학', startTime: '18:00', endTime: '22:00', isAcademy: true },
+{ key: 'p3_tu3', title: '생명과학 개념·자료해석 복습 (40분)', short: '생명복습', subject: '생명과학', startTime: '22:30', endTime: '23:20', timerMin: 40 }
+ ];
+case 3: return [
+{ key: 'p3_w1', title: '사문·생명 학교 수업 당일 10분 형광펜 정리', short: '당일10분', subject: '사회·문화', startTime: '12:30', endTime: '15:30' },
+{ key: 'p3_w2', title: '영어 학원 + 국어 내신 작품 복습', short: '영어학원', subject: '영어', startTime: '19:00', endTime: '22:00', isAcademy: true },
+{ key: 'p3_w3', title: '사회·문화 백지 인출 / 선지 OX (40분)', short: '사문인출', subject: '사회·문화', startTime: '22:30', endTime: '23:20', timerMin: 40 }
+ ];
+case 4: return [
+{ key: 'p3_th1', title: '학교 수업 집중 & 필기 체크', short: '수업집중', subject: '기타', startTime: '09:00', endTime: '16:00' },
+{ key: 'p3_th2', title: '수학 학원 / 자습 (대수 오답 + 기출 심화)', short: '수학학원', subject: '수학', startTime: '18:00', endTime: '22:00', isAcademy: true },
+{ key: 'p3_th3', title: '생명과학 개념·자료해석 복습 (40분)', short: '생명복습', subject: '생명과학', startTime: '22:30', endTime: '23:20', timerMin: 40 }
+ ];
+case 5: return [
+{ key: 'p3_f1', title: '주간 학교 프린트 빠진 부분 취합', short: '프린트취합', subject: '기타', startTime: '12:30', endTime: '16:00' },
+{ key: 'p3_f2', title: '물·화·생 학교 진도 문제풀이 + 밀린 내신 과제', short: '과탐풀이', subject: '물리·화학', startTime: '17:30', endTime: '21:30' },
+{ key: 'p3_f3', title: '사문·생명 취약 단원 누적 복습 (40분)', short: '사문·생명', subject: '사회·문화', startTime: '22:30', endTime: '23:20', timerMin: 40 }
+ ];
+case 6: return [
+{ key: 'p3_sa1', title: '수학 학원 (10:00~14:00)', short: '수학학원', subject: '수학', startTime: '10:00', endTime: '14:00', isAcademy: true },
+{ key: 'p3_sa2', title: '스터디카페 · 대수 부교재 회독 + 국어 내신 예습', short: '스카내신', subject: '수학', startTime: '14:30', endTime: '18:30' },
+{ key: 'p3_sa3', title: '국어 정규 학원 (19:00~22:00)', short: '국어학원', subject: '국어', startTime: '19:00', endTime: '22:00', isAcademy: true }
+ ];
+default: return [
+{ key: 'p3_su1', title: '과학 학원(물·화) / 기출 변형 풀이', short: '과학학원', subject: '물리·화학', startTime: '10:00', endTime: '18:00', isAcademy: true },
+{ key: 'p3_su2', title: '취약 파트 보완 (3월 초: 3모 수학 기출 1회분)', short: '취약보완', subject: '수학', startTime: '18:30', endTime: '20:30' },
+{ key: 'p3_su3', title: '휴식 + 다음 주 점검 + 팔굽혀펴기 5개×3세트', short: '점검·운동', subject: '운동', startTime: '21:30', endTime: '22:00', isPushup: true }
+ ];
+}
+}
+
+function getTasksForDate(dateStr) {
+const phase = getPhaseForDate(dateStr);
+const dow = parseLocalDate(dateStr).getDay();
+const base = getDefaultTasksTemplate(phase.id, dow)
+.map(t => {
+const id = ``${dateStr}_${t.key};
+const ov = state.editedDefaultTasks && state.editedDefaultTasks[id];
+return { ...t, ...(ov || {}), id, isDefault: true, phaseId: phase.id, dow };
+})
+.filter(t => !state.deletedDefaultTasks[t.id]);
+const custom = (state.customTasks[dateStr] || []).map(t => ({ ...t, isDefault: false }));
+const deferred = (state.deferredTasks[dateStr] || []).map(t => ({ ...t, isDeferred: true }));
+return [...base, ...custom, ...deferred].sort((a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime));
+}
+
+/* =========================================================================
+6. 완료 판정 (학원 자동 클리어), 스트릭, 코인 보상 시스템
+========================================================================= */
+function isAcademyAutoCompleted(task, dateStr) {
+if (!task.isAcademy) return false;
+const todayStr = getLocalDateStr(new Date());
+if (dateStr < todayStr) return true;
+if (dateStr > todayStr) return false;
+const now = new Date();
+const nowMin = now.getHours() * 60 + now.getMinutes();
+return nowMin >= timeToMinutes(task.endTime);
+}
+
+function isTaskCompleted(task, dateStr) {
+if (Object.prototype.hasOwnProperty.call(state.completions, task.id)) {
+return !!state.completions[task.id];
+}
+if (task.isPushup) {
+return (state.pushupSets[task.id] || 0) >= 3;
+}
+return isAcademyAutoCompleted(task, dateStr);
+}
+
+function getDayStats(dateStr) {
+const tasks = getTasksForDate(dateStr);
+const total = tasks.length;
+const done = tasks.filter(t => isTaskCompleted(t, dateStr)).length;
+const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+return { total, done, pct };
+}
+
+function computeStreak() {
+const todayStr = getLocalDateStr(new Date());
+let streak = 0;
+let cursor = todayStr;
+// 오늘 아직 100%가 아니면 어제부터 카운트
+const todaySt = getDayStats(todayStr);
+if (todaySt.total > 0 && todaySt.pct === 100) {
+streak++;
+cursor = addDays(todayStr, -1);
+} else {
+cursor = addDays(todayStr, -1);
+}
+for (let i = 0; i < 365; i++) {
+const st = getDayStats(cursor);
+if ((st.total > 0 && st.pct === 100) || state.shieldedDates[cursor]) {
+streak++;
+cursor = addDays(cursor, -1);
+} else if (state.streakShields > 0 && i === 0) {
+// 어제 하루 놓쳤을 때 방어권 자동 발동
+state.streakShields--;
+state.shieldedDates[cursor] = true;
+saveState();
+streak++;
+cursor = addDays(cursor, -1);
+} else {
+break;
+}
+}
+return streak;
+}
+
+function getTotalLecturesCompleted() {
+let count = 0;
+Object.entries(state.completions).forEach(([id, val]) => {
+if (!val) return;
+const dateStr = id.slice(0, 10);
+if (!/^\d{4}-\d{2}-\d{2}`$/.test(dateStr)) return;
+const t = getTasksForDate(dateStr).find(x => x.id === id);
+if (t && (t.isLecture || (t.title && t.title.includes('인강')))) count++;
+});
+return count;
+}
+
+function grantCoinsForAction(taskId, dateStr) {
+let gained = 0;
+const messages = [];
+
+// 1) 개별 할 일 완료 (+1코인)
+if (taskId && !state.rewardedTasks[taskId]) {
+state.rewardedTasks[taskId] = true;
+gained += 1;
+}
+
+// 2) 당일 100% 완주 (+5코인 + 연속일수 최대 +10코인)
+const st = getDayStats(dateStr);
+if (st.total > 0 && st.pct === 100 && !state.rewardedDays[dateStr]) {
+state.rewardedDays[dateStr] = true;
+const streakBonus = Math.min(10, computeStreak());
+const dayCoin = 5 + streakBonus;
+gained += dayCoin;
+messages.push(하루 완주 +${dayCoin}코인`);
+}
+
+// 3) 주간 7일 완벽 클리어 (+25코인)
+const mon = getMondayOfWeek(dateStr);
+if (!state.rewardedWeeks[mon]) {
+let weekOk = true;
+for (let i = 0; i < 7; i++) {
+const d = addDays(mon, i);
+const ds = getDayStats(d);
+if (ds.total === 0 || ds.pct < 100) { weekOk = false; break; }
+}
+if (weekOk) {
+state.rewardedWeeks[mon] = true;
+gained += 25;
+messages.push('주간 완주 +25코인');
+}
+}
+
+// 4) 월간 완벽 클리어 (+100코인)
+const ym = dateStr.slice(0, 7);
+if (!state.rewardedMonths[ym]) {
+const [y, m] = ym.split('-').map(Number);
+const daysInMonth = new Date(y, m, 0).getDate();
+let monthOk = true;
+for (let day = 1; day <= daysInMonth; day++) {
+const d = ``${ym}-${String(day).padStart(2, '0')};
+const ds = getDayStats(d);
+if (ds.total === 0 || ds.pct < 100) { monthOk = false; break; }
+}
+if (monthOk) {
+state.rewardedMonths[ym] = true;
+gained += 100;
+messages.push('월간 완주 +100코인');
+}
+}
+
+if (gained > 0) {
+state.coins += gained;
+saveState();
+if (messages.length > 0) showToast(messages.join(' · '));
+else showToast(+${gained} 코인 획득!`);
+}
+}
+
+/* =========================================================================
+7. 테마, 헤더, 네비게이션 렌더링
+========================================================================= */
+function applyTheme() {
+const html = document.documentElement;
+html.classList.remove('dark', 'theme-sepia', 'theme-navy');
+if (state.theme === 'dark') {
+html.classList.add('dark');
+} else if (state.theme === 'navy') {
+html.classList.add('dark', 'theme-navy');
+} else if (state.theme === 'sepia') {
+html.classList.add('theme-sepia');
+}
+const icon = document.getElementById('theme-icon');
+if (icon) {
+const isDark = state.theme === 'dark' || state.theme === 'navy';
+icon.className = isDark ? 'ph-bold ph-sun text-sm' : 'ph-bold ph-moon text-sm';
+}
+}
+
+function toggleLightDarkTheme() {
+const isDark = state.theme === 'dark' || state.theme === 'navy';
+state.theme = isDark ? 'light' : 'dark';
+saveState();
+applyTheme();
+}
+
+function switchTab(tab) {
+activeTab = tab;
+renderAll();
+}
+
+function renderHeader() {
+const phase = getPhaseForDate(selectedDate);
+const phaseEl = document.getElementById('header-phase-label');
+if (phaseEl) phaseEl.textContent = phase.short || phase.name;
+
+const coinEl = document.getElementById('coin-count');
+if (coinEl) coinEl.textContent = state.coins;
+
+const streakEl = document.getElementById('streak-count');
+if (streakEl) streakEl.textContent = computeStreak();
+
+// D-Day 바
+const bar = document.getElementById('dday-bar');
+if (bar) {
+const today = parseLocalDate(getLocalDateStr(new Date()));
+bar.innerHTML = (state.ddays || []).map(item => {
+const target = parseLocalDate(item.date);
+const diff = Math.round((target - today) / 86400000);
+const label = diff === 0 ? 'D-Day' : (diff > 0 ? D-${diff}:D+${Math.abs(diff)});
+return &lt;button onclick="openDDayModal('${item.id}')" class="shrink-0 flex items-center gap-1 px-2 py-0.5 rounded-md bg-white dark:bg-[#1B1D23] border border-zinc-200/80 dark:border-zinc-800 text-[10px] font-bold active:scale-95 transition">
+<span class="text-zinc-500 dark:text-zinc-400">${escapeHtml(item.title)}&lt;/span&gt; &lt;span class="text-zinc-900 dark:text-zinc-100 tabular-nums"&gt;${label}</span>
+</button>
+`;
+}).join('');
+}
+
+// 하단 네비게이션 활성화 표시
+document.querySelectorAll('.nav-btn').forEach(btn => {
+const t = btn.dataset.tab;
+const icon = btn.querySelector('i');
+const map = {
+plan: 'ph-calendar-blank',
+room: 'ph-cat',
+quiz: 'ph-cards',
+stats: 'ph-chart-bar'
+};
+if (t === activeTab) {
+btn.className = 'nav-btn flex flex-col items-center justify-center gap-0.5 text-zinc-900 dark:text-white font-bold transition';
+if (icon) icon.className = ph-fill${map[t]} text-xl; } else { btn.className = 'nav-btn flex flex-col items-center justify-center gap-0.5 text-zinc-400 dark:text-zinc-500 font-medium transition'; if (icon) icon.className =ph ${map[t]} text-xl;
+}
+});
+}
+
+function openDDayModal(editId) {
+const target = editId ? (state.ddays || []).find(d => d.id === editId) : null;
+openModal(&lt;div class="flex items-center justify-between mb-3"&gt; &lt;h3 class="text-sm font-extrabold"&gt;${target ? 'D-Day 수정' : '새 D-Day 추가'}</h3>
+<button onclick="closeModal()" class="w-7 h-7 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center"><i class="ph-bold ph-x text-xs"></i></button>
+</div>
+<div class="space-y-2.5 text-xs">
+<input id="dd-title" type="text" value="{target ? target.date : selectedDate}" class="w-full p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700" />
+<div class="flex gap-2 pt-1">
+latex
+{target ? `<button onclick="deleteDDay('
+
+{target.id}')" class="px-3.5 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-300 font-bold">삭제</button>: ''} &lt;button onclick="saveDDay('${editId || ''}')" class="flex-1 py-2.5 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 font-bold">저장</button>
+</div>
+</div>
+`);
+}
+
+function saveDDay(editId) {
+const title = document.getElementById('dd-title').value.trim();
+const date = document.getElementById('dd-date').value;
+if (!title || !date) { showToast('이름과 날짜를 입력해 주세요.'); return; }
+if (!state.ddays) state.ddays = [];
+if (editId) {
+const idx = state.ddays.findIndex(d => d.id === editId);
+if (idx >= 0) state.ddays[idx] = { id: editId, title, date };
+} else {
+state.ddays.push({ id: d_${Date.now()}`, title, date });
+}
+saveState();
+closeModal();
+renderHeader();
+showToast('D-Day가 저장되었습니다.');
+}
+
+function deleteDDay(id) {
+state.ddays = (state.ddays || []).filter(d => d.id !== id);
+saveState();
+closeModal();
+renderHeader();
+showToast('D-Day를 삭제했습니다.');
+}
+
+/* =========================================================================
+8. [계획 탭] 당일 · 주간(가로 7열) · 월간 · 시기 · 반복 관리
+========================================================================= */
+function renderPlanTab(container) {
+let html = &lt;div class="grid grid-cols-5 gap-1 p-0.5 rounded-xl bg-zinc-200/70 dark:bg-zinc-800/80"&gt; ${[
+{ id: 'day', label: '당일' },
+{ id: 'week', label: '주간' },
+{ id: 'month', label: '월간' },
+{ id: 'phase', label: '시기' },
+{ id: 'routine', label: '반복' }
+ ].map(v => &lt;button onclick="planView='${v.id}'; renderAll();" class="py-1.5 rounded-[10px] text-xs font-bold transition latex
+{ planView === v.id ? 'bg-white dark:bg-[#1B1D23] text-zinc-900 dark:text-white shadow-sm' : 'text-zinc-500 dark:text-zinc-400' }"&gt;
+
+{v.label}</button>
+).join('')} &lt;/div&gt;;
+
+if (planView === 'day') html += renderDayViewHTML();
+else if (planView === 'week') html += renderWeekViewHTML();
+else if (planView === 'month') html += renderMonthViewHTML();
+else if (planView === 'phase') html += renderPhaseViewHTML();
+else html += renderRoutineViewHTML();
+
+container.innerHTML = html;
+}
+
+function getSmartNowBannerHTML(tasks, dateStr) {
+const todayStr = getLocalDateStr(new Date());
+if (dateStr !== todayStr) return '';
+
+const now = new Date();
+const nowMin = now.getHours() * 60 + now.getMinutes();
+
+// 1) 현재 진행 중인 일정 확인
+const ongoing = tasks.find(t => nowMin >= timeToMinutes(t.startTime) && nowMin < timeToMinutes(t.endTime));
+if (ongoing) {
+const remain = timeToMinutes(ongoing.endTime) - nowMin;
+const done = isTaskCompleted(ongoing, dateStr);
+return &lt;div class="bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 rounded-2xl p-3 flex items-center justify-between gap-2.5"&gt; &lt;div class="min-w-0"&gt; &lt;div class="flex items-center gap-1.5 mb-0.5"&gt; &lt;span class="px-1.5 py-0.2 rounded bg-emerald-400/20 text-emerald-300 dark:bg-emerald-600/20 dark:text-emerald-700 text-[9px] font-extrabold"&gt;NOW&lt;/span&gt; &lt;span class="text-[10px] opacity-75 tabular-nums"&gt;${ongoing.startTime}~${ongoing.endTime} · ${remain}분 남음</span>
+</div>
+<p class="text-xs font-extrabold truncate">${escapeHtml(ongoing.title)}&lt;/p&gt; &lt;/div&gt; ${ongoing.timerMin ? &lt;button onclick="openTimerModal('${escapeHtml(ongoing.title)}', {ongoing.timerMin}분 타이머
+</button>
+: (!done && !ongoing.isAcademy ?
+<button onclick="toggleTaskComplete('${ongoing.id}')" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-white/15 dark:bg-zinc-900/15 text-[11px] font-bold active:scale-95"&gt; 완료 &lt;/button&gt; : '')}
+</div>
+`;
+}
+
+// 2) 공백 시간: 지나간 미완료 일정 우선 추천
+const overdue = tasks.find(t => !isTaskCompleted(t, dateStr) && timeToMinutes(t.endTime) <= nowMin);
+if (overdue) {
+return &lt;div class="bg-amber-50 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-900/60 rounded-2xl p-3 flex items-center justify-between gap-2"&gt; &lt;div class="min-w-0"&gt; &lt;div class="text-[10px] font-extrabold text-amber-700 dark:text-amber-300 mb-0.5"&gt;공백 시간 추천 · 밀린 일정&lt;/div&gt; &lt;p class="text-xs font-bold text-zinc-800 dark:text-zinc-100 truncate"&gt;${escapeHtml(overdue.title)}</p>
+</div>
+<button onclick="toggleTaskComplete('${overdue.id}')" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-amber-600 text-white text-[11px] font-bold active:scale-95"&gt;지금 완료&lt;/button&gt; &lt;/div&gt;;
+}
+
+// 3) 공백 시간: 다음 일정 안내 + 1분 퀴즈 추천
+const nextTask = tasks.find(t => timeToMinutes(t.startTime) > nowMin);
+if (nextTask) {
+const waitMin = timeToMinutes(nextTask.startTime) - nowMin;
+return &lt;div class="bg-white dark:bg-[#181A20] border border-zinc-200/80 dark:border-zinc-800 rounded-2xl p-3 flex items-center justify-between gap-2"&gt; &lt;div class="min-w-0"&gt; &lt;div class="text-[10px] font-bold text-zinc-400 mb-0.5"&gt;${waitMin}분 뒤 다음 일정 · {escapeHtml(nextTask.title)}</p>
+</div>
+<button onclick="switchTab('quiz')" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-[11px] font-bold active:scale-95">1분 퀴즈</button>
+</div>
+`;
+}
+
+return '';
+}
+
+function renderDayViewHTML() {
+const dObj = parseLocalDate(selectedDate);
+const dow = dObj.getDay();
+const todayStr = getLocalDateStr(new Date());
+const phase = getPhaseForDate(selectedDate);
+const tasks = getTasksForDate(selectedDate);
+const stats = getDayStats(selectedDate);
+const now = new Date();
+const nowMin = now.getHours() * 60 + now.getMinutes();
+
+let html = `
+<!-- 날짜 탐색 & 달성률 요약 -->
+<div class="bg-white dark:bg-[#181A20] rounded-2xl p-3 border border-zinc-200/80 dark:border-zinc-800 space-y-2.5">
+<div class="flex items-center justify-between gap-1">
+<button onclick="selectedDate=addDays(selectedDate,-1); calendarMonth=selectedDate.slice(0,7); renderAll();" class="w-8 h-8 rounded-xl bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center active:scale-95" aria-label="어제">
+<i class="ph-bold ph-caret-left text-xs"></i>
+</button>
+
+<div class="flex items-center gap-1.5">
+<label class="relative flex items-center gap-1.5 cursor-pointer px-2 py-1 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800 transition">
+<span class="text-sm font-extrabold tabular-nums">{DAY_NAMES[dow]})</span>
+<i class="ph ph-calendar text-zinc-400 text-sm"></i>
+<input type="date" value="{selectedDate !== todayStr ? &lt;button onclick="selectedDate='${todayStr}'; calendarMonth='${todayStr.slice(0, 7)}'; renderAll();" class="px-2 py-0.5 rounded-md bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-[10px] font-bold"&gt;오늘&lt;/button&gt; : ''}
+</div>
+
+<button onclick="selectedDate=addDays(selectedDate,1); calendarMonth=selectedDate.slice(0,7); renderAll();" class="w-8 h-8 rounded-xl bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center active:scale-95" aria-label="내일">
+<i class="ph-bold ph-caret-right text-xs"></i>
+</button>
+</div>
+
+<!-- 진행률 바 -->
+<div class="space-y-1">
+<div class="flex items-center justify-between text-[11px] font-bold">
+<span class="text-zinc-500 dark:text-zinc-400 truncate">{stats.pct === 100 && stats.total > 0 ? 'text-emerald-600 dark:text-emerald-400' : ''}">
+{stats.total} 완료 ({stats.pct === 100 && stats.total > 0 ? 'bg-emerald-500' : 'bg-zinc-900 dark:bg-zinc-100'}" style="width:${stats.pct}%"&gt;&lt;/div&gt; &lt;/div&gt; &lt;/div&gt; &lt;/div&gt;;
+
+// 스마트 NOW 배너
+html += getSmartNowBannerHTML(tasks, selectedDate);
+
+// 상단 액션 바
+html += &lt;div class="flex items-center justify-between px-0.5"&gt; &lt;span class="text-[11px] font-bold text-zinc-400"&gt;오늘의 시간표 · 인강 누적${getTotalLecturesCompleted()}강</span>
+<button onclick="openAddTaskModal()" class="text-[11px] font-extrabold text-zinc-700 dark:text-zinc-200 flex items-center gap-0.5 active:scale-95">
+<i class="ph-bold ph-plus text-xs"></i> 할 일 추가
+</button>
+</div>
+`;
+
+// 할 일 리스트
+html += <div class="space-y-1.5">;
+if (tasks.length === 0) {
+html += <div class="bg-white dark:bg-[#181A20] rounded-2xl p-6 text-center text-xs text-zinc-400 border border-zinc-200/80 dark:border-zinc-800"&gt;등록된 일정이 없습니다. 위 '+ 할 일 추가'로 넣어보세요.&lt;/div>;
+} else {
+tasks.forEach(t => {
+const done = isTaskCompleted(t, selectedDate);
+const autoDone = !Object.prototype.hasOwnProperty.call(state.completions, t.id) && isAcademyAutoCompleted(t, selectedDate);
+const isNow = selectedDate === todayStr && nowMin >= timeToMinutes(t.startTime) && nowMin < timeToMinutes(t.endTime);
+const sty = SUBJECT_STYLES[t.subject] || SUBJECT_STYLES['기타'];
+const canDefer = !done && !t.isAcademy && !t.isPushup && dow >= 1 && dow <= 4;
+const sets = state.pushupSets[t.id] || 0;
+
+html += &lt;div class="bg-white dark:bg-[#181A20] rounded-xl px-3 py-2.5 border transition ${
+isNow ? 'border-zinc-900 dark:border-zinc-100 ring-1 ring-zinc-900/10' : 'border-zinc-200/80 dark:border-zinc-800'
+} ${done ? 'opacity-65' : ''}"&gt; &lt;div class="flex items-start gap-2.5"&gt; &lt;!-- 체크박스 --&gt; &lt;button onclick="toggleTaskComplete('${t.id}')" class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition active:scale-90 ${ done ? 'bg-zinc-900 dark:bg-zinc-100 border-zinc-900 dark:border-zinc-100 text-white dark:text-zinc-900' : 'border-zinc-300 dark:border-zinc-600' }" aria-label="완료 체크"&gt; ${done ? '<i class="ph-bold ph-check text-[11px]"></i>' : ''}
+</button>
+
+<div class="flex-1 min-w-0">
+<div class="flex items-center gap-1.5 flex-wrap mb-0.5">
+<span class="text-[10px] font-bold px-1.5 py-0.2 rounded ${sty.badge}"&gt;${t.subject}</span>
+<span class="text-[10px] font-medium text-zinc-400 tabular-nums">${t.startTime}~${t.endTime}</span>
+${t.isAcademy ?<span class="text-[9px] font-bold px-1 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-500">latex
+{autoDone ? '학원 자동완료' : '학원'}&lt;/span>` : ''} 
+
+{t.isDeferred ? <span class="text-[9px] font-bold px-1 rounded bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-300"&gt;이월&lt;/span> : ''}
+</div>
+
+<p class="text-[12.5px] font-bold leading-snug {escapeHtml(t.title)}</p>
+
+<!-- 하단 보조 액션 (타이머 / 팔굽혀펴기 3세트 / 금요일 미루기) -->
+<div class="flex items-center gap-1.5 flex-wrap mt-1.5">
+latex
+{t.isPushup ? ` &lt;div class="flex items-center gap-1"&gt; 
+
+{[1, 2, 3].map(n => &lt;button onclick="setPushupSet('${t.id}', ${n})" class="px-2 py-0.5 rounded-md text-[10px] font-bold border transition active:scale-95 ${
+sets >= n
+? 'bg-teal-600 text-white border-teal-600'
+: 'bg-zinc-50 dark:bg-zinc-800 text-zinc-500 border-zinc-200 dark:border-zinc-700'
+}">${n}세트&lt;/button&gt;).join('')}
+</div>
+` : ''}
+
+latex
+{t.timerMin ? ` &lt;button onclick="openTimerModal('
+
+{escapeHtml(t.title)}', {t.timerMin}분 타이머
+</button>
+` : ''}
+
+latex
+{canDefer ? ` &lt;button onclick="deferToFriday('
+
+{t.id}')" class="px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 text-[10px] font-bold active:scale-95">
+금요일로 미루기
+</button>
+` : ''}
+</div>
+</div>
+
+<!-- 수정·삭제 버튼 -->
+<div class="flex items-center gap-0.5 shrink-0">
+<button onclick="openEditTaskModal('{t.id}', {!!t.isDeferred})" class="text-zinc-300 hover:text-rose-500 dark:text-zinc-600 p-1" aria-label="삭제">
+<i class="ph ph-trash text-sm"></i>
+</button>
+</div>
+</div>
+</div>
+; }); } html +=`;
+return html;
+}
+
+/* 주간 뷰: 월~일 가로 7열, 각 요일 아래 세로 블록으로 한눈에 보기 */
+function renderWeekViewHTML() {
+const mon = getMondayOfWeek(selectedDate);
+const sun = addDays(mon, 6);
+const todayStr = getLocalDateStr(new Date());
+
+let cols = '';
+for (let i = 0; i < 7; i++) {
+const dStr = addDays(mon, i);
+const dow = parseLocalDate(dStr).getDay();
+const tasks = getTasksForDate(dStr);
+const st = getDayStats(dStr);
+const isToday = dStr === todayStr;
+const isSel = dStr === selectedDate;
+
+cols += &lt;div onclick="selectedDate='${dStr}'; calendarMonth='${dStr.slice(0, 7)}'; planView='day'; renderAll();" class="cursor-pointer flex flex-col rounded-xl p-1 border transition min-h-[270px] ${
+isSel
+? 'border-zinc-900 dark:border-zinc-100 bg-white dark:bg-[#1B1D23]'
+: 'border-zinc-200/70 dark:border-zinc-800/80 bg-white/70 dark:bg-[#181A20]'
+}">
+<div class="text-center pb-1 mb-1 border-b border-zinc-100 dark:border-zinc-800">
+<div class="text-[10px] font-extrabold ${dow === 0 ? 'text-rose-500' : dow === 6 ? 'text-sky-500' : 'text-zinc-500'}"&gt;${DAY_NAMES[dow]}</div>
+<div class="text-[10px] font-bold tabular-nums ${isToday ? 'text-indigo-600 dark:text-indigo-400' : 'text-zinc-400'}"&gt;${dStr.slice(8)}</div>
+<div class="text-[8px] font-bold ${st.pct === 100 && st.total &gt; 0 ? 'text-emerald-500' : 'text-zinc-300 dark:text-zinc-600'}"&gt;${st.pct}%</div>
+</div>
+<div class="flex flex-col gap-1 flex-1">
+${tasks.map(t =&gt; { const done = isTaskCompleted(t, dStr); const sty = SUBJECT_STYLES[t.subject] || SUBJECT_STYLES['기타']; const label = t.short || t.title.slice(0, 5); return
+<div class="px-1 py-1 rounded-md border text-[9px] font-bold leading-tight text-center break-keep {done ? 'opacity-40 line-through' : ''}">
+${escapeHtml(label)} &lt;/div&gt;;
+}).join('')}
+</div>
+</div>
+`;
+}
+
+return &lt;div class="bg-white dark:bg-[#181A20] rounded-2xl p-2.5 border border-zinc-200/80 dark:border-zinc-800 space-y-2"&gt; &lt;div class="flex items-center justify-between px-0.5"&gt; &lt;button onclick="selectedDate=addDays(selectedDate,-7); calendarMonth=selectedDate.slice(0,7); renderAll();" class="w-7 h-7 rounded-lg bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center active:scale-95"&gt; &lt;i class="ph-bold ph-caret-left text-xs"&gt;&lt;/i&gt; &lt;/button&gt; &lt;span class="text-xs font-extrabold tabular-nums"&gt;${mon.slice(5).replace('-', '.')} ~ {cols}
+</div>
+<p class="text-[10px] text-center text-zinc-400">요일 열을 터치하면 그날의 상세 시간표로 이동합니다.</p>
+</div>
+`;
+}
+
+/* 월간 캘린더 뷰 */
+function renderMonthViewHTML() {
+const [y, m] = calendarMonth.split('-').map(Number);
+const firstDay = new Date(y, m - 1, 1).getDay();
+const daysInMonth = new Date(y, m, 0).getDate();
+const todayStr = getLocalDateStr(new Date());
+
+let cells = '';
+for (let i = 0; i < firstDay; i++) cells += <div&gt;&lt;/div>;
+for (let day = 1; day <= daysInMonth; day++) {
+const dStr = ${y}-${String(m).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+const p = getPhaseForDate(dStr);
+const st = getDayStats(dStr);
+const isSel = dStr === selectedDate;
+const isToday = dStr === todayStr;
+
+cells += &lt;button onclick="selectedDate='${dStr}'; planView='day'; renderAll();" class="h-12 rounded-xl flex flex-col items-center justify-between py-1.5 border transition active:scale-95 {isToday ? 'text-indigo-600 dark:text-indigo-400 underline' : ''}">{p.color}"></span>
+latex
+{st.total &gt; 0 && st.pct === 100 ? `<i class="ph-fill ph-check-circle text-emerald-500 text-[10px]"&gt;&lt;/i>` : (st.done &gt; 0 ? `<span class="text-[8px] font-bold text-zinc-400"&gt;
+
+{st.pct}%</span>: '') } &lt;/div&gt; &lt;/button&gt;;
+}
+
+const prevYm = m === 1 ? ${y - 1}-12: ``${y}-${String(m - 1).padStart(2, '0')}; const nextYm = m === 12 ? ``${y + 1}-01 : ${y}-${String(m + 1).padStart(2, '0')};
+
+return &lt;div class="bg-white dark:bg-[#181A20] rounded-2xl p-3 border border-zinc-200/80 dark:border-zinc-800 space-y-2.5"&gt; &lt;div class="flex items-center justify-between"&gt; &lt;button onclick="calendarMonth='${prevYm}'; renderAll();" class="w-7 h-7 rounded-lg bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center active:scale-95"><i class="ph-bold ph-caret-left text-xs"></i></button>
+<span class="text-xs font-extrabold tabular-nums">${y}년 ${m}월</span>
+<button onclick="calendarMonth='`${nextYm}'; renderAll();" class="w-7 h-7 rounded-lg bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center active:scale-95"><i class="ph-bold ph-caret-right text-xs"></i></button>
+</div>
+
+<div class="grid grid-cols-7 text-center text-[10px] font-bold text-zinc-400">
+latex
+{DAY_NAMES.map((n, idx) =&gt; `<div class="
+
+{idx === 0 ? 'text-rose-500' : idx === 6 ? 'text-sky-500' : ''}">latex
+{n}&lt;/div>`).join('')} &lt;/div&gt; &lt;div class="grid grid-cols-7 gap-0.5"&gt;
+
+{cells}</div>
+
+<div class="flex items-center justify-center gap-2.5 flex-wrap pt-1 border-t border-zinc-100 dark:border-zinc-800">
+latex
+{PHASES.map(p =&gt; ` &lt;div class="flex items-center gap-1 text-[9px] font-bold text-zinc-500"&gt; &lt;span class="w-1.5 h-1.5 rounded-full 
+
+{p.color}"></span>${p.short} &lt;/div&gt;).join('')}
+</div>
+</div>
+`;
+}
+
+/* 시기별 전체 로드맵 뷰 */
+function renderPhaseViewHTML() {
+const currentPhase = getPhaseForDate(selectedDate);
+return &lt;div class="space-y-2"&gt;${PHASES.map(p => {
+const isCur = p.id === currentPhase.id;
+const jumpDate = p.id === 'prep' ? getLocalDateStr(new Date()) : p.start;
+return &lt;div onclick="selectedDate='${jumpDate}'; calendarMonth='${jumpDate.slice(0, 7)}'; planView='day'; renderAll();" class="cursor-pointer bg-white dark:bg-[#181A20] rounded-2xl p-3.5 border transition active:scale-[0.99] ${
+isCur ? 'border-zinc-900 dark:border-zinc-100' : 'border-zinc-200/80 dark:border-zinc-800'
+}">
+<div class="flex items-center justify-between mb-1">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full ${p.color}"&gt;&lt;/span&gt; &lt;span class="text-xs font-extrabold"&gt;${p.name}</span>
+</div>
+<span class="text-[10px] font-bold text-zinc-400 tabular-nums">${p.range}&lt;/span&gt; &lt;/div&gt; &lt;p class="text-[11px] text-zinc-500 dark:text-zinc-400 leading-relaxed"&gt;${p.mission}</p>
+</div>
+; }).join('')} &lt;/div&gt;;
+}
+
+/* 반복 주간 업무 관리 뷰 */
+function renderRoutineViewHTML() {
+const pid = routinePhaseId || getPhaseForDate(selectedDate).id;
+const phase = PHASES.find(p => p.id === pid) || PHASES[0];
+const dayOrder = [1, 2, 3, 4, 5, 6, 0];
+const isCustomized = !!(state.routineOverrides && state.routineOverrides[pid]);
+
+const groupMap = new Map();
+dayOrder.forEach(dow => {
+const list = getDefaultTasksTemplate(pid, dow);
+list.forEach(t => {
+const sig = ``${t.subject}|{t.startTime}|{!!t.isAcademy}|{t.timerMin || 0}`;
+if (!groupMap.has(sig)) {
+groupMap.set(sig, { task: { ...t }, dows: [], refs: [] });
+}
+const g = groupMap.get(sig);
+if (!g.dows.includes(dow)) g.dows.push(dow);
+g.refs.push({ dow, key: t.key });
+});
+});
+window._routineGroups = Array.from(groupMap.values());
+
+let bodyHtml = '';
+if (routineGroupMode === 'subject') {
+const filters = [
+{ id: 'all', label: '전체' },
+{ id: 'academy', label: '학원' },
+...Object.keys(SUBJECT_STYLES).map(s => ({ id: s, label: s }))
+ ];
+
+const filteredWithIdx = window._routineGroups
+.map((g, idx) => ({ g, idx }))
+.filter(({ g }) => {
+if (routineSubjectFilter === 'all') return true;
+if (routineSubjectFilter === 'academy') return !!g.task.isAcademy;
+return g.task.subject === routineSubjectFilter;
+});
+
+const bySubject = {};
+filteredWithIdx.forEach(item => {
+const subj = item.g.task.subject || '기타';
+if (!bySubject[subj]) bySubject[subj] = [];
+bySubject[subj].push(item);
+});
+
+const orderedSubjects = Object.keys(SUBJECT_STYLES).filter(s => bySubject[s] && bySubject[s].length > 0);
+
+bodyHtml = &lt;div class="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5"&gt; ${filters.map(f => &lt;button onclick="routineSubjectFilter='${f.id}'; renderAll();" class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold transition latex
+{ routineSubjectFilter === f.id ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900' : 'bg-white dark:bg-[#181A20] border border-zinc-200/80 dark:border-zinc-800 text-zinc-500' }"&gt;
+
+{f.label}</button>
+`).join('')}
+</div>
+
+latex
+{orderedSubjects.length === 0 ? ` &lt;div class="bg-white dark:bg-[#181A20] rounded-2xl p-6 text-center text-xs text-zinc-400 border border-zinc-200/80 dark:border-zinc-800"&gt;해당 종류의 반복 업무가 없습니다.&lt;/div&gt; ` : orderedSubjects.map(subj =&gt; { const sty = SUBJECT_STYLES[subj] || SUBJECT_STYLES['기타']; return ` &lt;div class="space-y-1.5"&gt; &lt;div class="flex items-center gap-1.5 px-0.5"&gt; &lt;span class="w-2 h-2 rounded-full 
+
+{sty.bar}"></span>
+<span class="text-[11px] font-extrabold text-zinc-600 dark:text-zinc-300">{bySubject[subj].length})</span>
+</div>
+latex
+{bySubject[subj].map(({ g, idx }) =&gt; ` &lt;div class="bg-white dark:bg-[#181A20] rounded-xl px-3 py-2.5 border border-zinc-200/80 dark:border-zinc-800 flex items-start justify-between gap-2"&gt; &lt;div class="min-w-0 flex-1"&gt; &lt;div class="flex items-center gap-1 flex-wrap mb-1"&gt; 
+
+{g.dows.map(d => <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 ${d === 0 ? 'text-rose-500' : d === 6 ? 'text-sky-500' : 'text-zinc-700 dark:text-zinc-200'}">${DAY_NAMES[d]}&lt;/span>).join('')}
+<span class="text-[10px] font-medium text-zinc-400 tabular-nums ml-0.5">{g.task.endTime}</span>
+{escapeHtml(g.task.title)}</p>
+</div>
+<div class="flex items-center gap-0.5 shrink-0">
+<button onclick="openRoutineModal('{idx})" class="p-1 text-zinc-400 hover:text-zinc-900 dark:hover:text-white" aria-label="반복 수정">
+<i class="ph ph-pencil-simple text-sm"></i>
+</button>
+<button onclick="deleteRoutineGroup('{idx})" class="p-1 text-zinc-300 hover:text-rose-500 dark:text-zinc-600" aria-label="반복 삭제">
+<i class="ph ph-trash text-sm"></i>
+</button>
+</div>
+</div>
+).join('')} &lt;/div&gt;;
+}).join('')}
+`;
+} else {
+const dayTasks = getDefaultTasksTemplate(pid, routineSelectedDow)
+.sort((a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime));
+
+bodyHtml = &lt;div class="grid grid-cols-7 gap-1"&gt; ${dayOrder.map(d => &lt;button onclick="routineSelectedDow=${d}; renderAll();" class="py-1.5 rounded-xl text-xs font-extrabold border transition latex
+{ routineSelectedDow === d ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 border-zinc-900 dark:border-zinc-100' : 'bg-white dark:bg-[#181A20] border-zinc-200/80 dark:border-zinc-800 ' + (d === 0 ? 'text-rose-500' : d === 6 ? 'text-sky-500' : 'text-zinc-500') }"&gt;
+
+{DAY_NAMES[d]}</button>
+`).join('')}
+</div>
+
+<div class="space-y-1.5">
+latex
+{dayTasks.length === 0 ? ` &lt;div class="bg-white dark:bg-[#181A20] rounded-2xl p-6 text-center text-xs text-zinc-400 border border-zinc-200/80 dark:border-zinc-800"&gt;
+
+{DAY_NAMES[routineSelectedDow]}요일에 설정된 반복 업무가 없습니다.</div>
+: dayTasks.map(t =&gt; { const sty = SUBJECT_STYLES[t.subject] || SUBJECT_STYLES['기타']; return
+<div class="bg-white dark:bg-[#181A20] rounded-xl px-3 py-2.5 border border-zinc-200/80 dark:border-zinc-800 flex items-start justify-between gap-2">
+<div class="min-w-0 flex-1">
+<div class="flex items-center gap-1.5 mb-0.5">
+<span class="text-[10px] font-bold px-1.5 py-0.2 rounded {t.subject}</span>
+<span class="text-[10px] font-medium text-zinc-400 tabular-nums">{t.endTime}</span>
+{escapeHtml(t.title)}</p>
+</div>
+<div class="flex items-center gap-0.5 shrink-0">
+<button onclick="openSingleDayRoutineModal('{routineSelectedDow}, '{pid}', {t.key}')" class="p-1 text-zinc-300 hover:text-rose-500 dark:text-zinc-600" aria-label="삭제">
+<i class="ph ph-trash text-sm"></i>
+</button>
+</div>
+</div>
+; }).join('')} &lt;/div&gt;;
+}
+
+return &lt;div class="bg-white dark:bg-[#181A20] rounded-2xl p-3 border border-zinc-200/80 dark:border-zinc-800 space-y-2.5"&gt; &lt;div class="flex items-center justify-between gap-2"&gt; &lt;div&gt; &lt;h2 class="text-xs font-extrabold"&gt;반복 주간 업무 관리&lt;/h2&gt; &lt;p class="text-[10px] text-zinc-400"&gt;수정한 업무는 해당 시기(${phase.range})에 매주 자동 반복됩니다.</p>
+</div>
+<button onclick="openRoutineModal('${pid}', -1, ${routineGroupMode === 'day' ? routineSelectedDow : 1})" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-[11px] font-bold active:scale-95">
++ 반복 추가
+</button>
+</div>
+
+<div class="grid grid-cols-5 gap-1">
+${PHASES.map(p =&gt;
+<button onclick="routinePhaseId='{
+pid === p.id
+? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900'
+: 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500'
+}">${PHASE_SHORT_NAMES[p.id] || p.name}&lt;/button&gt;).join('')}
+</div>
+
+<div class="grid grid-cols-2 gap-1 p-0.5 rounded-xl bg-zinc-100 dark:bg-zinc-800/80">
+<button onclick="routineGroupMode='subject'; renderAll();" class="py-1 rounded-[9px] text-[11px] font-bold transition ${ routineGroupMode === 'subject' ? 'bg-white dark:bg-[#1B1D23] text-zinc-900 dark:text-white shadow-sm' : 'text-zinc-500' }"&gt;종류별 보기&lt;/button&gt; &lt;button onclick="routineGroupMode='day'; renderAll();" class="py-1 rounded-[9px] text-[11px] font-bold transition ${
+routineGroupMode === 'day' ? 'bg-white dark:bg-[#1B1D23] text-zinc-900 dark:text-white shadow-sm' : 'text-zinc-500'
+}">요일별 보기</button>
+</div>
+</div>
+
+`${bodyHtml}
+
+latex
+{isCustomized ? ` &lt;div class="pt-1 text-center"&gt; &lt;button onclick="confirmResetRoutinePhase('
+
+{pid}')" class="text-[11px] font-bold text-zinc-400 hover:text-rose-500 underline underline-offset-2">
+${phase.name} 기본 시간표로 되돌리기 &lt;/button&gt; &lt;/div&gt; : ''}
+`;
+}
+
+/* =========================================================================
+9. 일정 체크, 팔굽혀펴기, 이월, 타이머, 수정·반복 모달 로직
+========================================================================= */
+function toggleTaskComplete(taskId) {
+const task = getTasksForDate(selectedDate).find(t => t.id === taskId);
+if (!task) return;
+const cur = isTaskCompleted(task, selectedDate);
+const next = !cur;
+state.completions[taskId] = next;
+if (task.isPushup) state.pushupSets[taskId] = next ? 3 : 0;
+saveState();
+if (next) grantCoinsForAction(taskId, selectedDate);
+renderAll();
+}
+
+function setPushupSet(taskId, setNum) {
+const cur = state.pushupSets[taskId] || 0;
+const next = cur === setNum ? setNum - 1 : setNum;
+state.pushupSets[taskId] = next;
+const done = next >= 3;
+state.completions[taskId] = done;
+saveState();
+if (done) grantCoinsForAction(taskId, selectedDate);
+renderAll();
+}
+
+function deferToFriday(taskId) {
+const task = getTasksForDate(selectedDate).find(t => t.id === taskId);
+if (!task) return;
+const dow = parseLocalDate(selectedDate).getDay();
+if (dow < 1 || dow > 4) return;
+const fridayDate = addDays(selectedDate, 5 - dow);
+
+if (task.isDefault) {
+state.deletedDefaultTasks[taskId] = true;
+} else if (task.isDeferred) {
+state.deferredTasks[selectedDate] = (state.deferredTasks[selectedDate] || []).filter(x => x.id !== taskId);
+} else {
+state.customTasks[selectedDate] = (state.customTasks[selectedDate] || []).filter(x => x.id !== taskId);
+}
+
+if (!state.deferredTasks[fridayDate]) state.deferredTasks[fridayDate] = [];
+state.deferredTasks[fridayDate].push({
+id: def_${Date.now()}, title:[이월] latex
+{task.title}`, short: task.short || task.title.slice(0, 5), subject: task.subject, startTime: '19:30', endTime: '21:00', timerMin: task.timerMin || 0 }); saveState(); renderAll(); showToast(`
+
+{fridayDate.slice(5)} 금요일 버퍼로 미뤘습니다.`);
+}
+
+function deleteTask(taskId, isDefault, isDeferred) {
+if (isDefault) {
+state.deletedDefaultTasks[taskId] = true;
+} else if (isDeferred) {
+state.deferredTasks[selectedDate] = (state.deferredTasks[selectedDate] || []).filter(x => x.id !== taskId);
+} else {
+state.customTasks[selectedDate] = (state.customTasks[selectedDate] || []).filter(x => x.id !== taskId);
+}
+saveState();
+renderAll();
+showToast('일정을 삭제했습니다.');
+}
+
+function openAddTaskModal() {
+const dow = parseLocalDate(selectedDate).getDay();
+openModal(&lt;div class="flex items-center justify-between mb-3"&gt; &lt;h3 class="text-sm font-extrabold"&gt;할 일 추가 (${selectedDate.slice(5)})</h3>
+<button onclick="closeModal()" class="w-7 h-7 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center"><i class="ph-bold ph-x text-xs"></i></button>
+</div>
+<div class="space-y-2.5 text-xs">
+<input id="nt-title" type="text" placeholder="할 일 내용 (예: 대수 오답노트)" class="w-full p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700" />
+<div class="grid grid-cols-2 gap-2">
+<select id="nt-subject" class="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700">
+${Object.keys(SUBJECT_STYLES).map(s =&gt;<option value="{s}</option>).join('')} &lt;/select&gt; &lt;input id="nt-timer" type="number" placeholder="타이머(분, 선택)" class="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700" /&gt; &lt;/div&gt; &lt;div class="grid grid-cols-2 gap-2"&gt; &lt;input id="nt-start" type="time" value="18:00" class="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700" /&gt; &lt;input id="nt-end" type="time" value="19:00" class="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700" /&gt; &lt;/div&gt; &lt;label class="flex items-center gap-1.5 text-[11px] font-bold text-zinc-600 dark:text-zinc-300 cursor-pointer pt-0.5"&gt; &lt;input id="nt-repeat" type="checkbox" class="rounded" /&gt; &lt;span&gt;이 시기의 매주 ${DAY_NAMES[dow]}요일 반복 업무로 등록</span>
+</label>
+<button onclick="submitNewTask()" class="w-full py-2.5 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 font-bold">추가하기</button>
+</div>
+`);
+}
+
+function submitNewTask() {
+const title = document.getElementById('nt-title').value.trim();
+if (!title) { showToast('할 일 내용을 입력해 주세요.'); return; }
+const subject = document.getElementById('nt-subject').value;
+const startTime = document.getElementById('nt-start').value || '18:00';
+const endTime = document.getElementById('nt-end').value || '19:00';
+const timerMin = parseInt(document.getElementById('nt-timer').value, 10) || 0;
+const repeat = document.getElementById('nt-repeat') && document.getElementById('nt-repeat').checked;
+
+if (repeat) {
+const phase = getPhaseForDate(selectedDate);
+const dow = parseLocalDate(selectedDate).getDay();
+ensureRoutinePhaseOverride(phase.id);
+state.routineOverrides[phase.id][dow].push({
+key: rt_${Date.now()}, title, short: title.slice(0, 5), subject, startTime, endTime, ...(timerMin ? { timerMin } : {}) }); state.routineOverrides[phase.id][dow].sort((a, b) =&gt; timeToMinutes(a.startTime) - timeToMinutes(b.startTime)); saveState(); closeModal(); renderAll(); showToast(매주 ${DAY_NAMES[dow]}요일 반복 업무에 추가했습니다.);
+return;
+}
+
+if (!state.customTasks[selectedDate]) state.customTasks[selectedDate] = [];
+state.customTasks[selectedDate].push({
+id: c_${Date.now()}`,
+title,
+short: title.slice(0, 5),
+subject,
+startTime,
+endTime,
+timerMin
+});
+saveState();
+closeModal();
+renderAll();
+showToast('할 일을 추가했습니다.');
+}
+
+function openEditTaskModal(taskId) {
+const task = getTasksForDate(selectedDate).find(t => t.id === taskId);
+if (!task) return;
+const dow = parseLocalDate(selectedDate).getDay();
+
+openModal(&lt;div class="flex items-center justify-between mb-3"&gt; &lt;h3 class="text-sm font-extrabold"&gt;일정 수정&lt;/h3&gt; &lt;button onclick="closeModal()" class="w-7 h-7 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center"&gt;&lt;i class="ph-bold ph-x text-xs"&gt;&lt;/i&gt;&lt;/button&gt; &lt;/div&gt; &lt;div class="space-y-2.5 text-xs"&gt; &lt;input id="et-title" type="text" value="${escapeHtml(task.title)}" placeholder="일정 제목" class="w-full p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700" />
+<div class="grid grid-cols-2 gap-2">
+<select id="et-subject" class="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700">
+${Object.keys(SUBJECT_STYLES).map(s =&gt;<option value="{task.subject === s ? 'selected' : ''}>latex
+{s}&lt;/option>`).join('')} &lt;/select&gt; &lt;input id="et-short" type="text" maxlength="6" value="
+
+{escapeHtml(task.short || '')}" placeholder="주간표 짧은 이름" class="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700" />
+</div>
+<div class="grid grid-cols-3 gap-2">
+<input id="et-start" type="time" value="{task.endTime || '19:00'}" class="p-2 rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700" />
+<input id="et-timer" type="number" value="{task.isAcademy ? 'checked' : ''} class="rounded" />
+<span>학원 (자동완료)</span>
+</label>
+<label class="flex items-center gap-1.5 cursor-pointer">
+<input id="et-pushup" type="checkbox" {task.isDefault ? &lt;div class="grid grid-cols-2 gap-2 pt-1"&gt; &lt;button onclick="submitEditTask('${task.id}', 'single')" class="py-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 font-bold">오늘(${selectedDate.slice(5)})만 수정&lt;/button&gt; &lt;button onclick="submitEditTask('${task.id}', 'recurring')" class="py-2.5 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 font-bold">매주 ${DAY_NAMES[dow]}요일 반복&lt;/button&gt; &lt;/div&gt; : &lt;button onclick="submitEditTask('${task.id}', 'custom')" class="w-full py-2.5 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 font-bold">수정 저장</button>
+} &lt;/div&gt;);
+}
+
+function submitEditTask(taskId, mode) {
+const task = getTasksForDate(selectedDate).find(t => t.id === taskId);
+if (!task) return;
+const title = document.getElementById('et-title').value.trim();
+if (!title) { showToast('일정 제목을 입력해 주세요.'); return; }
+
+const updated = {
+title,
+short: document.getElementById('et-short').value.trim() || title.slice(0, 5),
+subject: document.getElementById('et-subject').value,
+startTime: document.getElementById('et-start').value || '18:00',
+endTime: document.getElementById('et-end').value || '19:00',
+timerMin: parseInt(document.getElementById('et-timer').value, 10) || 0,
+isAcademy: document.getElementById('et-academy').checked,
+isPushup: document.getElementById('et-pushup').checked
+};
+
+if (mode === 'single') {
+if (!state.editedDefaultTasks) state.editedDefaultTasks = {};
+state.editedDefaultTasks[taskId] = updated;
+showToast('오늘 일정만 수정했습니다.');
+} else if (mode === 'recurring') {
+ensureRoutinePhaseOverride(task.phaseId);
+const arr = state.routineOverrides[task.phaseId][task.dow];
+const idx = arr.findIndex(x => x.key === task.key);
+if (idx >= 0) {
+arr[idx] = { ...arr[idx], ...updated };
+arr.sort((a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime));
+}
+if (state.editedDefaultTasks) delete state.editedDefaultTasks[taskId];
+showToast(매주${DAY_NAMES[task.dow]}요일 반복 업무에 반영했습니다.`);
+} else {
+const list = task.isDeferred ? state.deferredTasks[selectedDate] : state.customTasks[selectedDate];
+const item = (list || []).find(x => x.id === taskId);
+if (item) Object.assign(item, updated);
+showToast('일정을 수정했습니다.');
+}
+
+saveState();
+closeModal();
+renderAll();
+}
+
+function openRoutineModal(phaseId, groupIdx, presetDow) {
+const isEdit = groupIdx >= 0 && window._routineGroups && window._routineGroups[groupIdx];
+const g = isEdit ? window._routineGroups[groupIdx] : null;
+const t = isEdit ? g.task : { title: '', short: '', subject: '수학', startTime: '18:00', endTime: '19:30', timerMin: 0, isAcademy: false, isPushup: false };
+const activeDows = isEdit ? g.dows : [presetDow !== undefined ? presetDow : 1];
+const dayOrder = [1, 2, 3, 4, 5, 6, 0];
+
+openModal(&lt;div class="flex items-center justify-between mb-3"&gt; &lt;h3 class="text-sm font-extrabold"&gt;${isEdit ? '반복 업무 수정' : '새 반복 업무 추가'}</h3>
+<button onclick="closeModal()" class="w-7 h-7 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center"><i class="ph-bold ph-x text-xs"></i></button>
+</div>
+<div class="space-y-2.5 text-xs">
+<div>
+<label class="block text-[10px] font-bold text-zinc-400 mb-1">반복 요일 선택 (중복 가능)</label>
+<div class="grid grid-cols-7 gap-1" id="rt-dow-picker">
+${dayOrder.map(d =&gt; { const on = activeDows.includes(d); return
+<button type="button" data-dow="{on ? '1' : '0'}" onclick="toggleRoutineDowBtn(this)" class="py-1.5 rounded-lg text-[11px] font-extrabold border transition {DAY_NAMES[d]}</button>
+`;
+}).join('')}
+</div>
+</div>
+
+<input id="rt-title" type="text" value="{Object.keys(SUBJECT_STYLES).map(s => <option value="${s}" ${t.subject === s ? 'selected' : ''}&gt;${s}</option>).join('')} &lt;/select&gt; &lt;input id="rt-short" type="text" maxlength="6" value="${escapeHtml(t.short || '')}" placeholder="주간표 짧은 이름" class="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700" />
+</div>
+<div class="grid grid-cols-3 gap-2">
+<input id="rt-start" type="time" value="{t.endTime || '19:30'}" class="p-2 rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700" />
+<input id="rt-timer" type="number" value="{t.isAcademy ? 'checked' : ''} class="rounded" />
+<span>학원 (자동완료)</span>
+</label>
+<label class="flex items-center gap-1.5 cursor-pointer">
+<input id="rt-pushup" type="checkbox" {phaseId}', {isEdit ? '수정하여 반복 적용' : '반복 업무 저장'}
+</button>
+</div>
+`);
+}
+
+function toggleRoutineDowBtn(btn) {
+const next = btn.dataset.on === '1' ? '0' : '1';
+btn.dataset.on = next;
+if (next === '1') {
+btn.className = 'py-1.5 rounded-lg text-[11px] font-extrabold border transition bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 border-zinc-900 dark:border-zinc-100';
+} else {
+btn.className = 'py-1.5 rounded-lg text-[11px] font-extrabold border transition bg-zinc-50 dark:bg-zinc-800 text-zinc-400 border-zinc-200 dark:border-zinc-700';
+}
+}
+
+function saveRoutineModal(phaseId, groupIdx) {
+const title = document.getElementById('rt-title').value.trim();
+if (!title) { showToast('업무 제목을 입력해 주세요.'); return; }
+const dows = Array.from(document.querySelectorAll('#rt-dow-picker button[data-on="1"]')).map(b => Number(b.dataset.dow));
+if (dows.length === 0) { showToast('최소 1개 이상의 반복 요일을 선택해 주세요.'); return; }
+
+const subject = document.getElementById('rt-subject').value;
+const short = document.getElementById('rt-short').value.trim() || title.slice(0, 5);
+const startTime = document.getElementById('rt-start').value || '18:00';
+const endTime = document.getElementById('rt-end').value || '19:30';
+const timerMin = parseInt(document.getElementById('rt-timer').value, 10) || 0;
+const isAcademy = document.getElementById('rt-academy').checked;
+const isPushup = document.getElementById('rt-pushup').checked;
+
+ensureRoutinePhaseOverride(phaseId);
+
+const origKeyByDow = {};
+if (groupIdx >= 0 && window._routineGroups && window._routineGroups[groupIdx]) {
+const g = window._routineGroups[groupIdx];
+g.refs.forEach(r => {
+origKeyByDow[r.dow] = r.key;
+state.routineOverrides[phaseId][r.dow] = state.routineOverrides[phaseId][r.dow].filter(x => x.key !== r.key);
+});
+}
+
+const nowTs = Date.now();
+dows.forEach((dow, i) => {
+const key = origKeyByDow[dow] || rt_${nowTs}_${dow}_${i}`;
+state.routineOverrides[phaseId][dow].push({
+key, title, short, subject, startTime, endTime,
+...(timerMin ? { timerMin } : {}),
+...(isAcademy ? { isAcademy: true } : {}),
+...(isPushup ? { isPushup: true } : {})
+});
+state.routineOverrides[phaseId][dow].sort((a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime));
+});
+
+saveState();
+closeModal();
+renderAll();
+showToast('반복 업무가 적용되었습니다.');
+}
+
+function deleteRoutineGroup(phaseId, groupIdx) {
+if (!window._routineGroups || !window._routineGroups[groupIdx]) return;
+ensureRoutinePhaseOverride(phaseId);
+const g = window._routineGroups[groupIdx];
+g.refs.forEach(r => {
+state.routineOverrides[phaseId][r.dow] = state.routineOverrides[phaseId][r.dow].filter(x => x.key !== r.key);
+});
+saveState();
+renderAll();
+showToast('반복 업무를 삭제했습니다.');
+}
+
+function openSingleDayRoutineModal(phaseId, dow, key) {
+const list = getDefaultTasksTemplate(phaseId, dow);
+const t = list.find(x => x.key === key);
+if (!t) return;
+window._routineGroups = [{ task: { ...t }, dows: [dow], refs: [{ dow, key }] }];
+openRoutineModal(phaseId, 0);
+}
+
+function deleteSingleDayRoutine(phaseId, dow, key) {
+ensureRoutinePhaseOverride(phaseId);
+state.routineOverrides[phaseId][dow] = state.routineOverrides[phaseId][dow].filter(x => x.key !== key);
+saveState();
+renderAll();
+showToast(``${DAY_NAMES[dow]}요일 반복 업무를 삭제했습니다.`);
+}
+
+function confirmResetRoutinePhase(phaseId) {
+const phase = PHASES.find(p => p.id === phaseId);
+openModal(&lt;div class="space-y-3 text-center py-1"&gt; &lt;h3 class="text-sm font-extrabold"&gt;기본 시간표로 되돌릴까요?&lt;/h3&gt; &lt;p class="text-xs text-zinc-500 dark:text-zinc-400"&gt;&lt;b&gt;${phase ? phase.name : ''}</b>에 수정해 둔 반복 업무가 원래 계획표로 초기화됩니다.</p>
+<div class="grid grid-cols-2 gap-2 pt-1">
+<button onclick="closeModal()" class="py-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-xs font-bold">취소</button>
+<button onclick="resetRoutinePhase('${phaseId}')" class="py-2.5 rounded-xl bg-rose-600 text-white text-xs font-bold"&gt;초기화&lt;/button&gt; &lt;/div&gt; &lt;/div&gt;);
+}
+
+function resetRoutinePhase(phaseId) {
+if (state.routineOverrides) delete state.routineOverrides[phaseId];
+saveState();
+closeModal();
+renderAll();
+showToast('해당 시기의 기본 시간표로 복구했습니다.');
+}
+
+/* 내장 집중 타이머 */
+function openTimerModal(title, minutes) {
+stopActiveTimer();
+activeTimer = { interval: null, remaining: minutes * 60, total: minutes * 60, title, running: false };
+openModal(&lt;div class="text-center space-y-3 py-1"&gt; &lt;div class="flex items-center justify-between"&gt; &lt;span class="text-xs font-bold text-zinc-400 truncate pr-2"&gt;${escapeHtml(title)}</span>
+<button onclick="closeModal()" class="w-7 h-7 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center shrink-0"><i class="ph-bold ph-x text-xs"></i></button>
+</div>
+<div id="timer-display" class="text-4xl font-extrabold tabular-nums tracking-tight py-3">${formatMMSS(activeTimer.remaining)}&lt;/div&gt; &lt;div class="grid grid-cols-2 gap-2"&gt; &lt;button id="timer-toggle-btn" onclick="toggleActiveTimer()" class="py-2.5 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-bold"&gt;시작&lt;/button&gt; &lt;button onclick="resetActiveTimer()" class="py-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-xs font-bold"&gt;리셋&lt;/button&gt; &lt;/div&gt; &lt;/div&gt;);
+}
+
+function formatMMSS(sec) {
+const m = String(Math.floor(sec / 60)).padStart(2, '0');
+const s = String(sec % 60).padStart(2, '0');
+return ${m}:${s};
+}
+
+function toggleActiveTimer() {
+const btn = document.getElementById('timer-toggle-btn');
+if (activeTimer.running) {
+clearInterval(activeTimer.interval);
+activeTimer.running = false;
+if (btn) btn.textContent = '계속';
+} else {
+activeTimer.running = true;
+if (btn) btn.textContent = '일시정지';
+activeTimer.interval = setInterval(() => {
+if (activeTimer.remaining > 0) {
+activeTimer.remaining--;
+const disp = document.getElementById('timer-display');
+if (disp) disp.textContent = formatMMSS(activeTimer.remaining);
+} else {
+stopActiveTimer();
+showToast('집중 타이머가 완료되었습니다!');
+}
+}, 1000);
+}
+}
+
+function resetActiveTimer() {
+stopActiveTimer();
+activeTimer.remaining = activeTimer.total;
+const disp = document.getElementById('timer-display');
+if (disp) disp.textContent = formatMMSS(activeTimer.remaining);
+const btn = document.getElementById('timer-toggle-btn');
+if (btn) btn.textContent = '시작';
+}
+
+function stopActiveTimer() {
+if (activeTimer.interval) clearInterval(activeTimer.interval);
+activeTimer.interval = null;
+activeTimer.running = false;
+}
+
+/* =========================================================================
+10. [스터디룸 탭] 도트 고양이 키우기 · 가챠/도감 · 방 꾸미기 · 테마
+========================================================================= */
+function getCatLevelInfo(exp) {
+if (exp >= 120) return { lv: 4, label: 'Lv.4 마스터 냥이', next: 120, pct: 100 };
+if (exp >= 60) return { lv: 3, label: 'Lv.3 열공 냥이', next: 120, pct: Math.round(((exp - 60) / 60) * 100) };
+if (exp >= 20) return { lv: 2, label: 'Lv.2 꼬마 냥이', next: 60, pct: Math.round(((exp - 20) / 40) * 100) };
+return { lv: 1, label: 'Lv.1 아기 냥이', next: 20, pct: Math.round((exp / 20) * 100) };
+}
+
+function getActiveCat() {
+const id = state.activeCatId && state.catDex[state.activeCatId] ? state.activeCatId : Object.keys(state.catDex)[0];
+const spec = CAT_SPECIES.find(c => c.id === id) || CAT_SPECIES[0];
+const data = state.catDex[spec.id] || { name: spec.title, exp: 0, count: 1 };
+return { spec, data, lvInfo: getCatLevelInfo(data.exp) };
+}
+
+function renderRoomTab(container) {
+const { spec, data, lvInfo } = getActiveCat();
+const rareMeta = RARITY_META[spec.rarity];
+const ownedCount = Object.keys(state.catDex).length;
+const masteredCount = Object.values(state.catDex).filter(c => c.exp >= 120).length;
+
+let subHtml = '';
+if (roomSubTab === 'cat') {
+subHtml = &lt;div class="bg-white dark:bg-[#181A20] rounded-2xl p-3.5 border border-zinc-200/80 dark:border-zinc-800 space-y-3"&gt; &lt;div class="flex items-center justify-between"&gt; &lt;div class="flex items-center gap-1.5"&gt; &lt;span class="text-sm font-extrabold"&gt;${escapeHtml(data.name)}</span>
+<span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${rareMeta.badge}"&gt;${rareMeta.label} · ${spec.title}&lt;/span&gt; &lt;/div&gt; &lt;button onclick="openRenameCatModal()" class="text-[11px] font-bold text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200"&gt;이름 변경&lt;/button&gt; &lt;/div&gt; &lt;div class="space-y-1"&gt; &lt;div class="flex justify-between text-[11px] font-bold"&gt; &lt;span&gt;${lvInfo.label}</span>
+<span class="text-zinc-400 tabular-nums">EXP ${data.exp}${lvInfo.lv < 4 ? /${lvInfo.next}: ' (MAX)'}&lt;/span&gt; &lt;/div&gt; &lt;div class="w-full h-2 bg-zinc-100 dark:bg-zinc-800 rounded-full overflow-hidden"&gt; &lt;div class="h-full bg-amber-400 rounded-full transition-all duration-300" style="width:${lvInfo.pct}%"></div>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-2">
+<button onclick="feedCat(3, 10, '바삭한 간식')" class="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700 text-left active:scale-95 transition">
+<div class="flex items-center justify-between text-xs font-extrabold">
+<span>간식 주기</span>
+<span class="text-amber-600 dark:text-amber-400">3코인</span>
+</div>
+<p class="text-[10px] text-zinc-400 mt-0.5">EXP +10</p>
+</button>
+<button onclick="feedCat(8, 30, '특제 츄르')" class="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700 text-left active:scale-95 transition">
+<div class="flex items-center justify-between text-xs font-extrabold">
+<span>특제 츄르</span>
+<span class="text-amber-600 dark:text-amber-400">8코인</span>
+</div>
+<p class="text-[10px] text-zinc-400 mt-0.5">EXP +30</p>
+</button>
+</div>
+</div>
+; } else if (roomSubTab === 'gacha') { subHtml =
+<div class="bg-white dark:bg-[#181A20] rounded-2xl p-3.5 border border-zinc-200/80 dark:border-zinc-800 space-y-2.5">
+<div class="flex items-center justify-between">
+<div>
+<h3 class="text-xs font-extrabold">도트 고양이 가챠</h3>
+<p class="text-[10px] text-zinc-400">일반 60% · 희귀 30% · 전설 10% (중복 시 EXP +15)</p>
+</div>
+<button onclick="rollCatGacha()" class="px-3 py-2 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-extrabold active:scale-95 transition">
+15코인 뽑기
+</button>
+</div>
+<div class="text-[10px] font-bold text-zinc-500 flex items-center justify-between pt-1 border-t border-zinc-100 dark:border-zinc-800">
+<span>도감 수집: ${ownedCount} / ${CAT_SPECIES.length}종</span>
+<span>마스터(Lv.4): ★ `${masteredCount}종</span>
+</div>
+</div>
+
+<div class="grid grid-cols-2 gap-2">
+latex
+{CAT_SPECIES.map(c =&gt; { const owned = state.catDex[c.id]; const rm = RARITY_META[c.rarity]; const isAct = state.activeCatId === c.id; const lv = owned ? getCatLevelInfo(owned.exp) : null; return ` &lt;button 
+
+{owned ? onclick="selectActiveCat('${c.id}')": 'disabled'} class="p-2.5 rounded-xl border text-left transition${
+isAct
+? 'border-zinc-900 dark:border-zinc-100 bg-white dark:bg-[#1B1D23]'
+: owned
+? 'border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-[#181A20] active:scale-95'
+: 'border-dashed border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/30 opacity-60'
+}">
+<div class="flex items-center justify-between mb-1">
+<span class="text-[9px] font-bold px-1.5 py-0.2 rounded {rm.label}</span>
+{owned ? c.body : '#9CA3AF'}"></span>
+<span class="text-xs font-extrabold truncate">{owned ? Lv.${lv.lv} · ${isAct ? '현재 배치중' : '터치해 꺼내기'} : '미획득 고양이'}</p>
+</button>
+; }).join('')} &lt;/div&gt;;
+} else if (roomSubTab === 'shop') {
+subHtml = &lt;div class="grid grid-cols-2 gap-2"&gt; ${ROOM_SHOP_ITEMS.map(item => {
+const owned = !!state.roomItems[item.id];
+const active = !!state.roomActive[item.id];
+return &lt;div class="bg-white dark:bg-[#181A20] rounded-xl p-3 border border-zinc-200/80 dark:border-zinc-800 flex flex-col justify-between gap-2"&gt; &lt;div&gt; &lt;div class="flex items-center justify-between"&gt; &lt;span class="text-xs font-extrabold"&gt;${item.name}</span>
+latex
+{owned ? `<span class="text-[9px] font-bold text-emerald-600 dark:text-emerald-400"&gt;보유&lt;/span>` : `<span class="text-[10px] font-extrabold text-amber-600 dark:text-amber-400"&gt;
+
+{item.price}코인</span>} &lt;/div&gt; &lt;p class="text-[10px] text-zinc-400 mt-0.5 leading-snug"&gt;${item.desc}</p>
+</div>
+${owned ?
+<button onclick="toggleRoomItem('{
+active ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500'
+}">{item.id}')" class="w-full py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-900 hover:text-white dark:hover:bg-zinc-100 dark:hover:text-zinc-900 text-[11px] font-bold transition active:scale-95">구매하기</button>
+} &lt;/div&gt;;
+}).join('')}
+</div>
+; } else { const themes = [ { id: 'light', name: '기본 라이트', price: 0 }, { id: 'dark', name: '기본 다크', price: 0 }, { id: 'sepia', name: '종이 세피아', price: 15 }, { id: 'navy', name: '딥 네이비', price: 15 } ]; subHtml =
+<div class="bg-white dark:bg-[#181A20] rounded-2xl p-3.5 border border-zinc-200/80 dark:border-zinc-800 flex items-center justify-between gap-2">
+<div>
+<h3 class="text-xs font-extrabold">스트릭 방어권 (보유 $`{state.streakShields}장)</h3>
+<p class="text-[10px] text-zinc-400 mt-0.5">하루를 놓쳐도 연속 달성 기록을 1회 자동 방어해요.</p>
+</div>
+<button onclick="buyStreakShield()" class="shrink-0 px-3 py-2 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-[11px] font-bold active:scale-95">20코인 구매</button>
+</div>
+
+<div class="bg-white dark:bg-[#181A20] rounded-2xl p-3.5 border border-zinc-200/80 dark:border-zinc-800 space-y-2">
+<h3 class="text-xs font-extrabold">미니멀 앱 테마</h3>
+<div class="grid grid-cols-2 gap-2">
+${themes.map(th =&gt; { const unlocked = state.unlockedThemes.includes(th.id); const isCur = state.theme === th.id; return
+<button onclick="selectOrBuyTheme('{th.price})" class="p-2.5 rounded-xl border text-left transition active:scale-95 {th.name}</div>
+<div class="text-[10px] font-bold mt-0.5 {isCur ? '적용 중' : unlocked ? '적용하기' : ${th.price}코인 해금} &lt;/div&gt; &lt;/button&gt;;
+}).join('')}
+</div>
+</div>
+`;
+}
+
+container.innerHTML = &lt;!-- 도트 픽셀 아트 스터디룸 캔버스 --&gt; &lt;div class="bg-white dark:bg-[#181A20] rounded-2xl p-2.5 border border-zinc-200/80 dark:border-zinc-800 space-y-2"&gt; &lt;div class="relative rounded-xl overflow-hidden bg-[#ECE6D8] dark:bg-[#1A2030] border border-zinc-200/60 dark:border-zinc-700/60"&gt; &lt;canvas id="room-canvas" width="160" height="96" onclick="petCat()" class="pixel-canvas w-full h-auto block cursor-pointer"&gt;&lt;/canvas&gt; &lt;div id="cat-bubble" class="absolute top-2 left-2 right-2 pointer-events-none flex justify-center"&gt;${catSpeech ? <span class="px-2.5 py-1 rounded-full bg-white/95 dark:bg-zinc-900/95 text-[10px] font-bold shadow-sm border border-zinc-200/80 dark:border-zinc-700"&gt;${escapeHtml(catSpeech)}</span>` : ''}
+</div>
+</div>
+<div class="flex items-center justify-between text-[10px] text-zinc-400 px-0.5">
+<span>고양이를 톡 눌러 쓰다듬어 보세요</span>
+<span>보상: 할일 +1 · 완주 +5~15 · 주간 +25 · 월간 +100</span>
+</div>
+</div>
+
+<!-- 스터디룸 서브 탭 -->
+<div class="grid grid-cols-4 gap-1 p-0.5 rounded-xl bg-zinc-200/70 dark:bg-zinc-800/80">
+${[ { id: 'cat', label: '내 고양이' }, { id: 'gacha', label: '가챠·도감' }, { id: 'shop', label: '방 꾸미기' }, { id: 'util', label: '방어·테마' } ].map(t =&gt;
+<button onclick="roomSubTab='{
+roomSubTab === t.id ? 'bg-white dark:bg-[#1B1D23] text-zinc-900 dark:text-white shadow-sm' : 'text-zinc-500'
+}">${t.label}&lt;/button&gt;).join('')}
+</div>
+
+${subHtml};
+
+startRoomCanvasLoop();
+}
+
+function petCat() {
+catHeartTimer = 45;
+catSpeech = CAT_QUOTES[Math.floor(Math.random() * CAT_QUOTES.length)];
+const b = document.getElementById('cat-bubble');
+if (b) {
+b.innerHTML = <span class="px-2.5 py-1 rounded-full bg-white/95 dark:bg-zinc-900/95 text-[10px] font-bold shadow-sm border border-zinc-200/80 dark:border-zinc-700"&gt;${escapeHtml(catSpeech)}</span>`;
+}
+}
+
+function feedCat(cost, expGain, label) {
+if (state.coins < cost) { showToast(코인이 부족해요! (${cost}코인 필요)); return; } const { spec, data } = getActiveCat(); const prevLv = getCatLevelInfo(data.exp).lv; state.coins -= cost; data.exp += expGain; const nextLv = getCatLevelInfo(data.exp).lv; saveState(); catHeartTimer = 60; catSpeech = nextLv &gt; prevLv ?레벨업! Lv.{label} 맛있다냥! (+{data.name} Lv.{label} 주기 완료!`);
+}
+
+function openRenameCatModal() {
+const { data } = getActiveCat();
+openModal(&lt;div class="space-y-3"&gt; &lt;div class="flex items-center justify-between"&gt; &lt;h3 class="text-sm font-extrabold"&gt;고양이 이름 변경&lt;/h3&gt; &lt;button onclick="closeModal()" class="w-7 h-7 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center"&gt;&lt;i class="ph-bold ph-x text-xs"&gt;&lt;/i&gt;&lt;/button&gt; &lt;/div&gt; &lt;input id="cat-rename-input" type="text" maxlength="10" value="${escapeHtml(data.name)}" class="w-full p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-xs" />
+<button onclick="saveRenameCat()" class="w-full py-2.5 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-bold">저장</button>
+</div>
+`);
+}
+
+function saveRenameCat() {
+const val = document.getElementById('cat-rename-input').value.trim();
+if (!val) return;
+const { data } = getActiveCat();
+data.name = val;
+saveState();
+closeModal();
+renderAll();
+}
+
+function rollCatGacha() {
+if (state.coins < 15) { showToast('코인이 부족해요! (15코인 필요)'); return; }
+state.coins -= 15;
+const r = Math.random() * 100;
+const rarity = r < 10 ? 'legend' : (r < 40 ? 'rare' : 'common');
+const pool = CAT_SPECIES.filter(c => c.rarity === rarity);
+const picked = pool[Math.floor(Math.random() * pool.length)];
+
+let isDup = false;
+if (state.catDex[picked.id]) {
+isDup = true;
+state.catDex[picked.id].count = (state.catDex[picked.id].count || 1) + 1;
+state.catDex[picked.id].exp += 15;
+} else {
+state.catDex[picked.id] = { name: picked.title, exp: 0, count: 1 };
+}
+state.activeCatId = picked.id;
+saveState();
+
+const rm = RARITY_META[picked.rarity];
+openModal(&lt;div class="text-center space-y-3 py-2"&gt; &lt;span class="inline-block text-[10px] font-extrabold px-2 py-0.5 rounded-full${rm.badge}">{picked.body}">
+<i class="ph-fill ph-cat text-3xl text-white drop-shadow"></i>
+</div>
+<div>
+<h3 class="text-base font-extrabold">{isDup ? '이미 보유한 고양이라 경험치 +15 EXP를 얻었어요!' : picked.desc}</p>
+</div>
+<button onclick="closeModal(); renderAll();" class="w-full py-2.5 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-bold">스터디룸에 배치하기</button>
+</div>
+`);
+}
+
+function selectActiveCat(catId) {
+if (!state.catDex[catId]) return;
+state.activeCatId = catId;
+saveState();
+catSpeech = '안녕! 오늘도 같이 공부하자냥.';
+renderAll();
+}
+
+function buyRoomItem(itemId) {
+const item = ROOM_SHOP_ITEMS.find(x => x.id === itemId);
+if (!item) return;
+if (state.coins < item.price) { showToast(코인이 부족해요! (${item.price}코인 필요)); return; } state.coins -= item.price; state.roomItems[itemId] = true; state.roomActive[itemId] = true; saveState(); renderAll(); showToast(``${item.name}을(를) 방에 배치했어요!);
+}
+
+function toggleRoomItem(itemId) {
+state.roomActive[itemId] = !state.roomActive[itemId];
+saveState();
+renderAll();
+}
+
+function buyStreakShield() {
+if (state.coins < 20) { showToast('코인이 부족해요! (20코인 필요)'); return; }
+state.coins -= 20;
+state.streakShields++;
+saveState();
+renderAll();
+showToast('스트릭 방어권 1장을 구매했습니다!');
+}
+
+function selectOrBuyTheme(themeId, price) {
+if (state.unlockedThemes.includes(themeId)) {
+state.theme = themeId;
+saveState();
+applyTheme();
+renderAll();
+return;
+}
+if (state.coins < price) { showToast(코인이 부족해요! (${price}코인 필요)`); return; }
+state.coins -= price;
+state.unlockedThemes.push(themeId);
+state.theme = themeId;
+saveState();
+applyTheme();
+renderAll();
+showToast('새 미니멀 테마를 해금했습니다!');
+}
+
+/* 도트(픽셀 아트) 캔버스 렌더링 루프 */
+function stopRoomCanvasLoop() {
+if (roomAnimFrame) cancelAnimationFrame(roomAnimFrame);
+roomAnimFrame = null;
+}
+
+function startRoomCanvasLoop() {
+stopRoomCanvasLoop();
+const draw = () => {
+const canvas = document.getElementById('room-canvas');
+if (!canvas || activeTab !== 'room') {
+stopRoomCanvasLoop();
+return;
+}
+const ctx = canvas.getContext('2d');
+roomTick++;
+if (catHeartTimer > 0) catHeartTimer--;
+
+const hr = new Date().getHours();
+const isNight = hr >= 19 || hr < 6;
+const { spec, lvInfo } = getActiveCat();
+
+// 1. 벽 & 바닥
+ctx.fillStyle = isNight ? '#1E2436' : '#F3EDE2';
+ctx.fillRect(0, 0, 160, 68);
+ctx.fillStyle = isNight ? '#2B2420' : '#D9C3A3';
+ctx.fillRect(0, 68, 160, 28);
+ctx.fillStyle = isNight ? '#171B29' : '#DFD5C5';
+ctx.fillRect(0, 66, 160, 2);
+
+// 2. 창문 (구매 & 배치 시)
+if (state.roomActive.window) {
+ctx.fillStyle = '#8C6239';
+ctx.fillRect(16, 12, 36, 30);
+ctx.fillStyle = isNight ? '#0F172A' : '#93C5FD';
+ctx.fillRect(18, 14, 32, 26);
+if (isNight) {
+ctx.fillStyle = '#FDE047';
+ctx.fillRect(40, 18, 5, 5);
+ctx.fillStyle = '#0F172A';
+ctx.fillRect(42, 18, 3, 3);
+ctx.fillStyle = '#FFFFFF';
+if ((roomTick >> 4) % 2 === 0) ctx.fillRect(23, 20, 1, 1);
+ctx.fillRect(31, 25, 1, 1);
+} else {
+ctx.fillStyle = '#FEF08A';
+ctx.fillRect(41, 17, 5, 5);
+ctx.fillStyle = '#FFFFFF';
+ctx.fillRect(21, 21, 8, 3);
+}
+ctx.fillStyle = '#8C6239';
+ctx.fillRect(33, 14, 2, 26);
+ctx.fillRect(18, 26, 32, 2);
+}
+
+// 3. 책장 (구매 & 배치 시)
+if (state.roomActive.bookshelf) {
+ctx.fillStyle = '#7C5332';
+ctx.fillRect(114, 16, 36, 52);
+ctx.fillStyle = '#5E3D22';
+ctx.fillRect(116, 19, 32, 14);
+ctx.fillRect(116, 35, 32, 14);
+ctx.fillRect(116, 51, 32, 14);
+const bookColors = ['#E11D48', '#2563EB', '#10B981', '#F59E0B', '#8B5CF6'];
+for (let i = 0; i < 6; i++) {
+ctx.fillStyle = bookColors[i % bookColors.length];
+ctx.fillRect(118 + i * 5, 22, 4, 11);
+ctx.fillStyle = bookColors[(i + 2) % bookColors.length];
+ctx.fillRect(118 + i * 5, 38, 4, 11);
+}
+}
+
+// 4. 기본 공부 책상
+ctx.fillStyle = '#A47148';
+ctx.fillRect(46, 56, 62, 5);
+ctx.fillStyle = '#825534';
+ctx.fillRect(49, 61, 4, 20);
+ctx.fillRect(101, 61, 4, 20);
+// 책상 위 공책
+ctx.fillStyle = '#FFFFFF';
+ctx.fillRect(68, 53, 16, 3);
+ctx.fillStyle = '#6366F1';
+ctx.fillRect(68, 53, 3, 3);
+
+// 5. 스탠드 조명
+if (state.roomActive.lamp) {
+ctx.fillStyle = '#3F3F46';
+ctx.fillRect(52, 54, 6, 2);
+ctx.fillRect(54, 44, 2, 10);
+ctx.fillStyle = '#F59E0B';
+ctx.fillRect(51, 40, 8, 5);
+if (isNight) {
+ctx.fillStyle = 'rgba(253, 224, 71, 0.16)';
+ctx.fillRect(46, 45, 22, 12);
+}
+}
+
+// 6. 화분
+if (state.roomActive.plant) {
+ctx.fillStyle = '#C2410C';
+ctx.fillRect(94, 49, 8, 7);
+ctx.fillStyle = '#16A34A';
+ctx.fillRect(96, 43, 4, 6);
+ctx.fillRect(93, 45, 3, 3);
+ctx.fillRect(100, 44, 3, 3);
+}
+
+// 7. 머그컵 + 모락모락 김
+if (state.roomActive.mug) {
+ctx.fillStyle = '#F8FAFC';
+ctx.fillRect(86, 51, 5, 5);
+ctx.fillStyle = '#CBD5E1';
+ctx.fillRect(91, 52, 2, 3);
+const steamY = (roomTick >> 4) % 3;
+ctx.fillStyle = 'rgba(255,255,255,0.6)';
+ctx.fillRect(87, 48 - steamY, 1, 2);
+ctx.fillRect(89, 47 - steamY, 1, 2);
+}
+
+// 8. 냥이 방석
+if (state.roomActive.cushion) {
+ctx.fillStyle = '#F43F5E';
+ctx.fillRect(16, 75, 28, 8);
+ctx.fillStyle = '#FDA4AF';
+ctx.fillRect(19, 77, 22, 4);
+}
+
+// 9. 도트 고양이 (레벨에 따라 크기 살짝 성장 + 눈 깜빡임 + 꼬리 흔들기)
+const cx = state.roomActive.cushion ? 24 : 66;
+const cy = state.roomActive.cushion ? 64 : 67;
+const scale = lvInfo.lv >= 3 ? 1 : 0;
+
+// 전설 고양이 오라
+if (spec.aura) {
+const glow = ((roomTick >> 4) % 2 === 0) ? 0.25 : 0.12;
+ctx.fillStyle = spec.aura;
+ctx.globalAlpha = glow;
+ctx.fillRect(cx - 3, cy - 3, 20, 18);
+ctx.globalAlpha = 1;
+}
+
+// 꼬리 흔들기
+const tailSwing = (roomTick >> 4) % 2 === 0 ? 0 : 1;
+ctx.fillStyle = spec.body;
+ctx.fillRect(cx + 12, cy + 6 - tailSwing, 4, 2);
+ctx.fillRect(cx + 14, cy + 3 - tailSwing, 2, 4);
+
+// 몸통
+ctx.fillStyle = spec.body;
+ctx.fillRect(cx + 1, cy + 5, 12, 9 + scale);
+ctx.fillStyle = spec.belly;
+ctx.fillRect(cx + 4, cy + 8, 6, 5 + scale);
+
+// 머리 & 귀
+ctx.fillStyle = spec.body;
+ctx.fillRect(cx + 1, cy, 11, 7);
+ctx.fillStyle = spec.ear;
+ctx.fillRect(cx + 1, cy - 2, 3, 2);
+ctx.fillRect(cx + 9, cy - 2, 3, 2);
+
+// 이마 무늬
+ctx.fillStyle = spec.stripe;
+ctx.fillRect(cx + 5, cy, 3, 2);
+
+// 눈 (가끔 깜빡임)
+const blink = (roomTick % 140) > 132;
+ctx.fillStyle = spec.eye;
+if (blink) {
+ctx.fillRect(cx + 3, cy + 4, 2, 1);
+ctx.fillRect(cx + 8, cy + 4, 2, 1);
+} else {
+ctx.fillRect(cx + 3, cy + 3, 2, 2);
+ctx.fillRect(cx + 8, cy + 3, 2, 2);
+}
+
+// Lv.4 마스터 왕관
+if (lvInfo.lv === 4) {
+ctx.fillStyle = '#FBBF24';
+ctx.fillRect(cx + 4, cy - 4, 5, 2);
+ctx.fillRect(cx + 4, cy - 5, 1, 1);
+ctx.fillRect(cx + 6, cy - 5, 1, 1);
+ctx.fillRect(cx + 8, cy - 5, 1, 1);
+}
+
+// 쓰다듬기 하트 효과
+if (catHeartTimer > 0) {
+const hy = cy - 8 - Math.floor((60 - catHeartTimer) / 10);
+ctx.fillStyle = '#F43F5E';
+ctx.fillRect(cx + 4, hy, 2, 2);
+ctx.fillRect(cx + 7, hy, 2, 2);
+ctx.fillRect(cx + 5, hy + 1, 3, 2);
+ctx.fillRect(cx + 6, hy + 3, 1, 1);
+}
+
+roomAnimFrame = requestAnimationFrame(draw);
+};
+roomAnimFrame = requestAnimationFrame(draw);
+}
+
+/* =========================================================================
+11. [퀴즈 탭] 하루 마무리 1분 셀프 플래시카드 & 약점 복습
+========================================================================= */
+function renderQuizTab(container) {
+const all = state.quizzes || [];
+const reviewList = all.filter(q => q.status === 'review');
+const filtered = quizFilter === 'review' ? reviewList : all;
+
+if (quizTestMode) {
+if (quizDeck.length === 0 || quizIdx >= quizDeck.length) {
+container.innerHTML = &lt;div class="bg-white dark:bg-[#181A20] rounded-2xl p-6 text-center border border-zinc-200/80 dark:border-zinc-800 space-y-3"&gt; &lt;i class="ph-fill ph-check-circle text-3xl text-emerald-500"&gt;&lt;/i&gt; &lt;h3 class="text-sm font-extrabold"&gt;오늘의 퀴즈 테스트 완료!&lt;/h3&gt; &lt;p class="text-xs text-zinc-400"&gt;다시 볼 카드만 모아 시험 직전에 빠르게 돌려보세요.&lt;/p&gt; &lt;button onclick="quizTestMode=false; renderAll();" class="w-full py-2.5 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-bold"&gt;목록으로 돌아가기&lt;/button&gt; &lt;/div&gt;;
+return;
+}
+
+const cur = quizDeck[quizIdx];
+const sty = SUBJECT_STYLES[cur.subject] || SUBJECT_STYLES['기타'];
+container.innerHTML = &lt;div class="flex items-center justify-between text-xs font-bold px-1"&gt; &lt;span class="text-zinc-400 tabular-nums"&gt;${quizIdx + 1} / $`{quizDeck.length}</span>
+<button onclick="quizTestMode=false; renderAll();" class="text-zinc-500">종료</button>
+</div>
+
+<div onclick="quizFlipped=!quizFlipped; renderAll();" class="perspective-1000 cursor-pointer min-h-[220px]">
+<div class="relative w-full min-h-[220px] transition-transform duration-300 transform-style-3d ${quizFlipped ? 'rotate-y-180' : ''}"&gt; &lt;!-- 앞면 (질문) --&gt; &lt;div class="absolute inset-0 backface-hidden bg-white dark:bg-[#181A20] rounded-2xl p-5 border border-zinc-200/80 dark:border-zinc-800 flex flex-col justify-between"&gt; &lt;div class="flex items-center justify-between"&gt; &lt;span class="text-[10px] font-bold px-2 py-0.5 rounded ${sty.badge}">${cur.subject}&lt;/span&gt; &lt;span class="text-[10px] font-bold text-zinc-400"&gt;Q. 터치해 정답 확인&lt;/span&gt; &lt;/div&gt; &lt;p class="text-sm font-extrabold text-center leading-relaxed whitespace-pre-wrap"&gt;${escapeHtml(cur.q)}</p>
+<div class="text-center text-[10px] text-zinc-400">카드를 눌러 뒤집기</div>
+</div>
+<!-- 뒷면 (정답) -->
+<div class="absolute inset-0 backface-hidden rotate-y-180 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 rounded-2xl p-5 flex flex-col justify-between">
+<span class="text-[10px] font-bold opacity-60">정답 (Answer)</span>
+<p class="text-xs font-bold text-center leading-relaxed whitespace-pre-wrap">`${escapeHtml(cur.a)}</p>
+<div class="text-center text-[10px] opacity-60">아래 버튼으로 암기 여부 체크</div>
+</div>
+</div>
+</div>
+
+<div class="grid grid-cols-2 gap-2">
+<button onclick="markQuizResult('{cur.id}', 'mastered')" class="py-3 rounded-xl bg-emerald-600 text-white text-xs font-extrabold active:scale-95">완벽 암기</button>
+</div>
+`;
+return;
+}
+
+container.innerHTML = &lt;div class="bg-white dark:bg-[#181A20] rounded-2xl p-3.5 border border-zinc-200/80 dark:border-zinc-800 space-y-2.5"&gt; &lt;div class="flex items-center justify-between"&gt; &lt;div&gt; &lt;h2 class="text-xs font-extrabold"&gt;하루 마무리 셀프 퀴즈&lt;/h2&gt; &lt;p class="text-[10px] text-zinc-400"&gt;사문·생명 개념, 영어 구문, 수학 발상을 카드로 정리해요.&lt;/p&gt; &lt;/div&gt; &lt;button onclick="openAddQuizModal()" class="px-2.5 py-1.5 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-[11px] font-bold active:scale-95"&gt;+ 카드 추가&lt;/button&gt; &lt;/div&gt; &lt;div class="grid grid-cols-2 gap-2"&gt; &lt;button onclick="startQuizTest('all')" class="py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-xs font-bold active:scale-95"&gt;전체 테스트 (${all.length})</button>
+<button onclick="startQuizTest('review')" class="py-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 text-xs font-bold active:scale-95">약점 복습 (`${reviewList.length})</button>
+</div>
+</div>
+
+<div class="flex gap-1.5">
+<button onclick="quizFilter='all'; renderAll();" class="px-3 py-1 rounded-lg text-[11px] font-bold latex
+{quizFilter === 'all' ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900' : 'bg-white dark:bg-[#181A20] text-zinc-500 border border-zinc-200/80 dark:border-zinc-800'}"&gt;전체 (
+
+{all.length})</button>
+<button onclick="quizFilter='review'; renderAll();" class="px-3 py-1 rounded-lg text-[11px] font-bold latex
+{quizFilter === 'review' ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900' : 'bg-white dark:bg-[#181A20] text-zinc-500 border border-zinc-200/80 dark:border-zinc-800'}"&gt;다시 볼 것 (
+
+{reviewList.length})</button>
+</div>
+
+<div class="space-y-1.5">
+latex
+{filtered.length === 0 ? ` &lt;div class="bg-white dark:bg-[#181A20] rounded-2xl p-6 text-center text-xs text-zinc-400 border border-zinc-200/80 dark:border-zinc-800"&gt;등록된 퀴즈 카드가 없습니다.&lt;/div&gt; ` : filtered.map(card =&gt; { const sty = SUBJECT_STYLES[card.subject] || SUBJECT_STYLES['기타']; return ` &lt;div class="bg-white dark:bg-[#181A20] rounded-xl p-3 border border-zinc-200/80 dark:border-zinc-800 space-y-1.5"&gt; &lt;div class="flex items-center justify-between"&gt; &lt;div class="flex items-center gap-1.5"&gt; &lt;span class="text-[10px] font-bold px-1.5 py-0.2 rounded 
+
+{sty.badge}">{card.status === 'mastered' ? 'text-emerald-500' : 'text-amber-500'}">{card.id}')" class="text-zinc-300 hover:text-rose-500 p-0.5"><i class="ph ph-trash text-sm"></i></button>
+</div>
+<p class="text-xs font-extrabold leading-snug">Q. {escapeHtml(card.a)}</p>
+</div>
+; }).join('')} &lt;/div&gt;;
+}
+
+function openAddQuizModal() {
+openModal(&lt;div class="flex items-center justify-between mb-3"&gt; &lt;h3 class="text-sm font-extrabold"&gt;새 퀴즈 카드 등록&lt;/h3&gt; &lt;button onclick="closeModal()" class="w-7 h-7 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center"&gt;&lt;i class="ph-bold ph-x text-xs"&gt;&lt;/i&gt;&lt;/button&gt; &lt;/div&gt; &lt;div class="space-y-2.5 text-xs"&gt; &lt;select id="qz-subject" class="w-full p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700"&gt; ${Object.keys(SUBJECT_STYLES).map(s => <option value="${s}">${s}&lt;/option>).join('')}
+</select>
+<textarea id="qz-q" rows="2" placeholder="질문 (앞면)" class="w-full p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700"></textarea>
+<textarea id="qz-a" rows="3" placeholder="정답 / 해설 (뒷면)" class="w-full p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700"></textarea>
+<button onclick="submitNewQuiz()" class="w-full py-2.5 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 font-bold">등록하기</button>
+</div>
+`);
+}
+
+function submitNewQuiz() {
+const subject = document.getElementById('qz-subject').value;
+const q = document.getElementById('qz-q').value.trim();
+const a = document.getElementById('qz-a').value.trim();
+if (!q || !a) { showToast('질문과 정답을 모두 입력해 주세요.'); return; }
+state.quizzes.unshift({ id: q_${Date.now()}`, subject, q, a, status: 'review' });
+saveState();
+closeModal();
+renderAll();
+showToast('퀴즈 카드를 등록했습니다.');
+}
+
+function deleteQuizCard(id) {
+state.quizzes = state.quizzes.filter(x => x.id !== id);
+saveState();
+renderAll();
+}
+
+function startQuizTest(mode) {
+const pool = mode === 'review' ? state.quizzes.filter(q => q.status === 'review') : [...state.quizzes];
+if (pool.length === 0) { showToast('테스트할 카드가 없습니다.'); return; }
+quizDeck = pool.sort(() => Math.random() - 0.5);
+quizIdx = 0;
+quizFlipped = false;
+quizTestMode = true;
+renderAll();
+}
+
+function markQuizResult(id, status) {
+const card = state.quizzes.find(x => x.id === id);
+if (card) card.status = status;
+saveState();
+quizIdx++;
+quizFlipped = false;
+renderAll();
+}
+
+/* =========================================================================
+12. [통계·설정 탭] 주간 밸런스 · 모든 하루 한 줄 회고 모아보기 · 백업
+========================================================================= */
+function renderStatsTab(container) {
+const mon = getMondayOfWeek(selectedDate);
+const subjStats = {};
+for (let i = 0; i < 7; i++) {
+const d = addDays(mon, i);
+getTasksForDate(d).forEach(t => {
+if (!subjStats[t.subject]) subjStats[t.subject] = { total: 0, done: 0 };
+subjStats[t.subject].total++;
+if (isTaskCompleted(t, d)) subjStats[t.subject].done++;
+});
+}
+
+const memoVal = state.memos[selectedDate] || '';
+const todayStr = getLocalDateStr(new Date());
+const selDow = parseLocalDate(selectedDate).getDay();
+
+const allMemoEntries = Object.entries(state.memos || {})
+.filter(([, text]) => text && text.trim().length > 0)
+.sort((a, b) => b[0].localeCompare(a[0]));
+const memoMonths = Array.from(new Set(allMemoEntries.map(([d]) => d.slice(0, 7))));
+
+container.innerHTML = &lt;div class="bg-white dark:bg-[#181A20] rounded-2xl p-3.5 border border-zinc-200/80 dark:border-zinc-800 space-y-2.5"&gt; &lt;div class="flex items-center justify-between"&gt; &lt;h3 class="text-xs font-extrabold"&gt;이번 주 과목별 달성률&lt;/h3&gt; &lt;span class="text-[10px] font-bold text-zinc-400"&gt;누적 인강 ${getTotalLecturesCompleted()}강</span>
+</div>
+<div class="space-y-2">
+${Object.entries(subjStats).map(([subj, st]) =&gt; { const pct = Math.round((st.done / st.total) * 100); const bar = (SUBJECT_STYLES[subj] || SUBJECT_STYLES['기타']).bar; return
+<div class="space-y-0.5">
+<div class="flex justify-between text-[11px] font-bold">
+<span>{st.done}/{pct}%)</span>
+</div>
+<div class="w-full h-1.5 bg-zinc-100 dark:bg-zinc-800 rounded-full overflow-hidden">
+<div class="h-full {pct}%"></div>
+</div>
+</div>
+`;
+}).join('')}
+</div>
+</div>
+
+<!-- 하루 한 줄 회고 작성 -->
+<div class="bg-white dark:bg-[#181A20] rounded-2xl p-3.5 border border-zinc-200/80 dark:border-zinc-800 space-y-2">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-1.5">
+<h3 class="text-xs font-extrabold">하루 한 줄 회고 ({DAY_NAMES[selDow]})</h3>
+latex
+{selectedDate !== todayStr ? `<button onclick="selectMemoDate('
+
+{todayStr}')" class="px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-[10px] font-bold text-zinc-500">오늘</button>: ''} &lt;/div&gt; &lt;button onclick="saveDailyMemo()" class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 active:scale-95"&gt;저장&lt;/button&gt; &lt;/div&gt; &lt;textarea id="daily-memo-input" rows="2" placeholder="오늘 잘한 점이나 내일 오답할 문제를 짧게 남겨보세요." class="w-full p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-xs"&gt;${escapeHtml(memoVal)}</textarea>
+</div>
+
+<!-- 모든 하루 한 줄 회고 모아보기 -->
+<div class="bg-white dark:bg-[#181A20] rounded-2xl p-3.5 border border-zinc-200/80 dark:border-zinc-800 space-y-2.5">
+<div class="flex items-center justify-between">
+<h3 class="text-xs font-extrabold">회고 기록 모아보기 (`${allMemoEntries.length})</h3>
+<span class="text-[10px] text-zinc-400">터치해 불러오기</span>
+</div>
+
+latex
+{allMemoEntries.length &gt; 0 ? ` &lt;div class="space-y-1.5"&gt; &lt;input type="text" value="
+
+{escapeHtml(memoSearch)}" oninput="memoSearch=this.value; renderMemoListOnly();" placeholder="키워드로 회고 검색..." class="w-full px-2.5 py-1.5 rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-[11px]" />
+latex
+{memoMonths.length &gt; 1 ? ` &lt;div class="flex items-center gap-1 overflow-x-auto no-scrollbar"&gt; &lt;button onclick="memoMonthFilter='all'; renderAll();" class="shrink-0 px-2 py-0.5 rounded-md text-[10px] font-bold 
+
+{memoMonthFilter === 'all' ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500'}">전체</button>
+latex
+{memoMonths.map(ym =&gt; ` &lt;button onclick="memoMonthFilter='
+
+{ym}'; renderAll();" class="shrink-0 px-2 py-0.5 rounded-md text-[10px] font-bold tabular-nums {ym.replace('-', '.')}</button>
+).join('')} &lt;/div&gt; : ''}
+</div>
+` : ''}
+
+<div id="memo-archive-list" class="space-y-1.5 max-h-72 overflow-y-auto">
+$`{renderMemoArchiveListHTML()}
+</div>
+</div>
+
+<!-- 백업 및 복원 -->
+<div class="bg-white dark:bg-[#181A20] rounded-2xl p-3.5 border border-zinc-200/80 dark:border-zinc-800 space-y-2">
+<h3 class="text-xs font-extrabold">데이터 백업 및 복원</h3>
+<p class="text-[10px] text-zinc-400">브라우저 캐시를 지우기 전 백업 코드를 복사해 메모장에 보관하세요.</p>
+<div class="grid grid-cols-2 gap-2">
+<button onclick="exportBackup()" class="py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-xs font-bold active:scale-95">백업 코드 복사</button>
+<button onclick="openImportModal()" class="py-2 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-bold active:scale-95">코드 불러오기</button>
+</div>
+</div>
+`;
+}
+
+function renderMemoArchiveListHTML() {
+const kw = (memoSearch || '').trim().toLowerCase();
+const entries = Object.entries(state.memos || {})
+.filter(([dateStr, text]) => {
+if (!text || !text.trim()) return false;
+if (memoMonthFilter !== 'all' && !dateStr.startsWith(memoMonthFilter)) return false;
+if (kw && !text.toLowerCase().includes(kw) && !dateStr.includes(kw)) return false;
+return true;
+})
+.sort((a, b) => b[0].localeCompare(a[0]));
+
+if (entries.length === 0) {
+return <div class="py-5 text-center text-[11px] text-zinc-400"&gt;저장된 회고 기록이 없습니다.&lt;/div>;
+}
+
+return entries.map(([dateStr, text]) => {
+const dow = parseLocalDate(dateStr).getDay();
+const phase = getPhaseForDate(dateStr);
+const isSel = dateStr === selectedDate;
+return &lt;div class="p-2.5 rounded-xl border transition${
+isSel ? 'border-zinc-900 dark:border-zinc-100 bg-zinc-50 dark:bg-zinc-800/50' : 'border-zinc-100 dark:border-zinc-800/80 bg-zinc-50/50 dark:bg-zinc-900/30'
+}">
+<div class="flex items-center justify-between gap-2 mb-1">
+<button onclick="selectMemoDate('{dateStr.replace(/-/g, '.')} ({PHASE_SHORT_NAMES[phase.id] || phase.name}</span>
+</button>
+<div class="flex items-center gap-1.5 shrink-0">
+<button onclick="selectedDate='{dateStr.slice(0, 7)}'; activeTab='plan'; planView='day'; renderAll();" class="text-[10px] font-bold text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200">일정</button>
+<button onclick="deleteMemo('{dateStr}')" class="text-[11px] text-zinc-700 dark:text-zinc-200 leading-relaxed whitespace-pre-wrap cursor-pointer">${escapeHtml(text)}&lt;/p&gt; &lt;/div&gt;;
+}).join('');
+}
+
+function renderMemoListOnly() {
+const el = document.getElementById('memo-archive-list');
+if (el) el.innerHTML = renderMemoArchiveListHTML();
+}
+
+function selectMemoDate(dateStr) {
+selectedDate = dateStr;
+calendarMonth = dateStr.slice(0, 7);
+renderAll();
+const input = document.getElementById('daily-memo-input');
+if (input) input.focus();
+}
+
+function deleteMemo(dateStr) {
+delete state.memos[dateStr];
+saveState();
+renderAll();
+showToast(``${dateStr.slice(5)} 회고를 삭제했습니다.`);
+}
+
+function saveDailyMemo() {
+const val = document.getElementById('daily-memo-input').value.trim();
+if (val) state.memos[selectedDate] = val;
+else delete state.memos[selectedDate];
+saveState();
+renderAll();
+showToast(val ? '오늘의 회고를 저장했습니다.' : '회고를 비웠습니다.');
+}
+
+function exportBackup() {
+try {
+const json = JSON.stringify(state);
+const ta = document.createElement('textarea');
+ta.value = json;
+ta.style.position = 'fixed';
+ta.style.opacity = '0';
+document.body.appendChild(ta);
+ta.select();
+document.execCommand('copy');
+document.body.removeChild(ta);
+showToast('백업 코드를 클립보드에 복사했습니다!');
+} catch (e) {
+showToast('복사에 실패했습니다.');
+}
+}
+
+function openImportModal() {
+openModal(&lt;div class="space-y-3"&gt; &lt;div class="flex items-center justify-between"&gt; &lt;h3 class="text-sm font-extrabold"&gt;백업 코드 불러오기&lt;/h3&gt; &lt;button onclick="closeModal()" class="w-7 h-7 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center"&gt;&lt;i class="ph-bold ph-x text-xs"&gt;&lt;/i&gt;&lt;/button&gt; &lt;/div&gt; &lt;textarea id="import-code-input" rows="4" placeholder="복사해 둔 백업 코드를 붙여넣으세요." class="w-full p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-xs"&gt;&lt;/textarea&gt; &lt;button onclick="submitImportBackup()" class="w-full py-2.5 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-bold"&gt;복원하기&lt;/button&gt; &lt;/div&gt;);
+}
+
+function submitImportBackup() {
+try {
+const raw = document.getElementById('import-code-input').value.trim();
+const parsed = JSON.parse(raw);
+if (!parsed || typeof parsed !== 'object') throw new Error('invalid');
+state = {
+...JSON.parse(JSON.stringify(DEFAULT_STATE)),
+...parsed
+};
+saveState();
+applyTheme();
+closeModal();
+renderAll();
+showToast('기록을 성공적으로 복원했습니다!');
+} catch (e) {
+showToast('올바른 백업 코드가 아닙니다.');
+}
+}
+
+/* =========================================================================
+13. 전체 렌더링 및 초기화
+========================================================================= */
+function renderAll() {
+try {
+stopRoomCanvasLoop();
+renderHeader();
+const main = document.getElementById('main-content');
+if (!main) return;
+if (activeTab === 'plan') renderPlanTab(main);
+else if (activeTab === 'room') renderRoomTab(main);
+else if (activeTab === 'quiz') renderQuizTab(main);
+else renderStatsTab(main);
+} catch (err) {
+const main = document.getElementById('main-content');
+if (main) {
+main.innerHTML = <div class="p-4 rounded-xl bg-rose-50 text-rose-700 text-xs font-bold"&gt;화면 렌더링 오류: ${escapeHtml(err.message)}&lt;/div>;
+}
+}
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+applyTheme();
+renderAll();
+});
+</script>
+</body>
+</html>
